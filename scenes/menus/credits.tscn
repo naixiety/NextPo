@@ -1,0 +1,125 @@
+[gd_scene format=3 uid="uid://bvlit6pxkavnr"]
+
+[ext_resource type="Theme" uid="uid://v2kioenysc6" path="res://themes/main_theme.tres" id="1_8v2mj"]
+[ext_resource type="Script" uid="uid://duibvcxstq2tr" path="res://scenes/menus/credits.gd" id="2_yrcfj"]
+[ext_resource type="Texture2D" uid="uid://d03vxqvfalc0g" path="res://assets/backgrounds/bg_main_menu.png" id="3_3v88c"]
+[ext_resource type="FontFile" uid="uid://btn4rtm468ovv" path="res://fonts/AchielloStamp-Regular.otf" id="4_jrylb"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1p6qo"]
+bg_color = Color(0.8104462, 0.75009584, 0.6572686, 1)
+shadow_color = Color(0, 0, 0, 0.39215687)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="FontFile" id="FontFile_b2mra"]
+cache/0/variation_coordinates = {}
+cache/0/face_index = 0
+cache/0/embolden = 0.0
+cache/0/transform = Transform2D(1, 0, 0, 1, 0, 0)
+cache/0/spacing_top = 0
+cache/0/spacing_bottom = 0
+cache/0/spacing_space = 0
+cache/0/spacing_glyph = 0
+cache/0/baseline_offset = 0.0
+cache/0/16/0/ascent = 0.0
+cache/0/16/0/descent = 0.0
+cache/0/16/0/underline_position = 0.0
+cache/0/16/0/underline_thickness = 0.0
+cache/0/16/0/scale = 1.0
+
+[node name="Credits" type="Control" unique_id=1070594914]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_8v2mj")
+script = ExtResource("2_yrcfj")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1387820952]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_3v88c")
+expand_mode = 3
+stretch_mode = 6
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=381684617]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Paper" type="PanelContainer" parent="CenterContainer" unique_id=92310520]
+custom_minimum_size = Vector2(500, 600)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_1p6qo")
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/Paper" unique_id=1156726928]
+layout_mode = 2
+theme_override_constants/margin_left = 45
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 45
+theme_override_constants/margin_bottom = 40
+
+[node name="PageLayout" type="VBoxContainer" parent="CenterContainer/Paper/MarginContainer" unique_id=337168235]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="PageTitle" type="Label" parent="CenterContainer/Paper/MarginContainer/PageLayout" unique_id=1477678707]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.054167777, 0.04587145, 0.04002412, 1)
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+
+[node name="PageContent" type="RichTextLabel" parent="CenterContainer/Paper/MarginContainer/PageLayout" unique_id=873986358]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.009317499, 0.009317501, 0.009317499, 1)
+theme_override_constants/line_separation = -2
+theme_override_fonts/normal_font = ExtResource("4_jrylb")
+theme_override_fonts/bold_font = ExtResource("4_jrylb")
+theme_override_fonts/bold_italics_font = ExtResource("4_jrylb")
+theme_override_fonts/italics_font = ExtResource("4_jrylb")
+theme_override_fonts/mono_font = SubResource("FontFile_b2mra")
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+
+[node name="Navigation" type="HBoxContainer" parent="CenterContainer/Paper/MarginContainer/PageLayout" unique_id=80159861]
+layout_mode = 2
+theme_override_constants/separation = 130
+alignment = 1
+
+[node name="PreviousButton" type="Button" parent="CenterContainer/Paper/MarginContainer/PageLayout/Navigation" unique_id=511022581]
+layout_mode = 2
+text = "←"
+
+[node name="PageNumber" type="Label" parent="CenterContainer/Paper/MarginContainer/PageLayout/Navigation" unique_id=1907779010]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+horizontal_alignment = 1
+
+[node name="NextButton" type="Button" parent="CenterContainer/Paper/MarginContainer/PageLayout/Navigation" unique_id=449982329]
+layout_mode = 2
+text = "→"
+
+[node name="BackButton" type="Button" parent="." unique_id=1220473583]
+layout_mode = 0
+offset_right = 46.0
+offset_bottom = 49.0
+offset_transform_enabled = true
+offset_transform_position = Vector2(100, 100)
+offset_transform_visual_only = false
+text = "← BACK"

@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://1lidu0qq5smw"]
+
+[ext_resource type="Script" uid="uid://dwj6uufodb0tm" path="res://scenes/gameplay/main.gd" id="1_miinw"]
+[ext_resource type="Texture2D" uid="uid://bbgg87kekbbsw" path="res://assets/backgrounds/bg_main_full.png" id="2_kdkr1"]
+[ext_resource type="Texture2D" uid="uid://8vnwsrq4rpj5" path="res://assets/backgrounds/window.png" id="3_n672w"]
+[ext_resource type="PackedScene" uid="uid://durk3clp6d5of" path="res://scenes/characters/citizen.tscn" id="4_kdkr1"]
+
+[node name="Main" type="Node2D" unique_id=431007011]
+script = ExtResource("1_miinw")
+
+[node name="OfficeBackground" type="Sprite2D" parent="." unique_id=1062484039]
+texture = ExtResource("2_kdkr1")
+centered = false
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=943279053]
+position = Vector2(960, 540)
+
+[node name="OfficeWindow" type="Sprite2D" parent="." unique_id=1710984932]
+z_index = 2
+texture = ExtResource("3_n672w")
+centered = false
+
+[node name="Citizen" parent="." unique_id=973244105 instance=ExtResource("4_kdkr1")]
+z_index = 1
+position = Vector2(960, 540)
+scale = Vector2(0.5, 0.5)

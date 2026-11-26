@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://durk3clp6d5of"]
+
+[ext_resource type="Script" uid="uid://boor8avhufacv" path="res://scenes/characters/citizen.gd" id="1_8ak5s"]
+[ext_resource type="Texture2D" uid="uid://lbbsums8ea8k" path="res://assets/characters/bodies/male_warm.PNG" id="2_xci7j"]
+[ext_resource type="Texture2D" uid="uid://bst2ps7j0ygeo" path="res://assets/characters/clothing/male_2.PNG" id="3_ksjtk"]
+[ext_resource type="Texture2D" uid="uid://cudexvpemnnko" path="res://assets/characters/expressions/happy.PNG" id="4_3j3di"]
+[ext_resource type="Texture2D" uid="uid://desby0r3v22we" path="res://assets/characters/hair/male_hair_1.PNG" id="5_8ak5s"]
+
+[node name="Citizen" type="Node2D" unique_id=973244105]
+script = ExtResource("1_8ak5s")
+
+[node name="Body" type="Sprite2D" parent="." unique_id=936482570]
+texture = ExtResource("2_xci7j")
+
+[node name="Clothes" type="Sprite2D" parent="." unique_id=1599318131]
+texture = ExtResource("3_ksjtk")
+
+[node name="Expression" type="Sprite2D" parent="." unique_id=1524595487]
+texture = ExtResource("4_3j3di")
+
+[node name="Hair" type="Sprite2D" parent="." unique_id=1470707060]
+texture = ExtResource("5_8ak5s")
+
+[node name="Accessory" type="Sprite2D" parent="." unique_id=226626188]

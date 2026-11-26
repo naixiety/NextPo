@@ -2,6 +2,7 @@
 
 [ext_resource type="Theme" uid="uid://v2kioenysc6" path="res://themes/main_theme.tres" id="1_iatiw"]
 [ext_resource type="Script" uid="uid://dkkdijptqkel5" path="res://scenes/intro/intro.gd" id="1_qeukb"]
+[ext_resource type="Texture2D" uid="uid://bvntbmiegvcuw" path="res://assets/backgrounds/intro/logo_indiego_white.png" id="3_teox7"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_iatiw"]
 
@@ -32,6 +33,22 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="StudioLogo" type="TextureRect" parent="." unique_id=1186618957]
+custom_minimum_size = Vector2(300, 100)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -50.0
+offset_right = 100.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_teox7")
+
 [node name="NarrationPanel" type="PanelContainer" parent="." unique_id=782875384]
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 1
@@ -50,6 +67,8 @@ theme_override_styles/panel = SubResource("StyleBoxEmpty_iatiw")
 [node name="NarrationText" type="Label" parent="NarrationPanel" unique_id=319440732]
 custom_minimum_size = Vector2(650, 0)
 layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75686276)
+theme_override_constants/shadow_outline_size = 4
 horizontal_alignment = 1
 autowrap_mode = 3
 
