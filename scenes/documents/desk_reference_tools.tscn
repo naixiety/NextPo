@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/documents/desk_reference_tools.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/documents/hold_to_confirm.gd" id="2_hold"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_book"]
+bg_color = Color(0.94, 0.88, 0.75, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tablet"]
+bg_color = Color(0.075, 0.14, 0.16, 1)
+border_width_left = 12
+border_width_top = 12
+border_width_right = 12
+border_width_bottom = 12
+border_color = Color(0.10, 0.10, 0.12, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tablet_hover"]
+bg_color = Color(0.10, 0.20, 0.22, 1)
+border_width_left = 12
+border_width_top = 12
+border_width_right = 12
+border_width_bottom = 12
+border_color = Color(0.15, 0.19, 0.20, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+
+[node name="DeskReferenceTools" type="Control"]
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Rulebook" type="Button" parent="."]
+offset_left = 94.0
+offset_top = 166.0
+offset_right = 346.0
+offset_bottom = 302.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 28
+text = "MASA Rulebook"
+
+[node name="Tablet" type="Button" parent="."]
+offset_left = 780.0
+offset_top = 386.0
+offset_right = 1140.0
+offset_bottom = 694.0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tablet")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tablet_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tablet_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tablet")
+tooltip_text = "Look up the current applicant's municipal record"
+
+[node name="Title" type="Label" parent="Tablet"]
+offset_left = 24.0
+offset_top = 25.0
+offset_right = 336.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+text = "Municipal Records"
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="Tablet"]
+offset_left = 24.0
+offset_top = 73.0
+offset_right = 336.0
+offset_bottom = 132.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+text = "Waiting for an applicant"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Photo" type="Control" parent="Tablet"]
+visible = false
+offset_left = 105.0
+offset_top = 133.0
+offset_right = 255.0
+offset_bottom = 283.0
+mouse_filter = 2
+
+[node name="LookupTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="ReferenceOverlay" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="RulebookOverlay" type="Control" parent="ReferenceOverlay"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="ReferenceOverlay/RulebookOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.08, 0.06, 0.05, 0.84)
+
+[node name="Center" type="CenterContainer" parent="ReferenceOverlay/RulebookOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Book" type="PanelContainer" parent="ReferenceOverlay/RulebookOverlay/Center"]
+custom_minimum_size = Vector2(810, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_book")
+
+[node name="Margin" type="MarginContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book"]
+layout_mode = 2
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 36
+
+[node name="Contents" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
+theme_override_font_sizes/font_size = 40
+text = "MASA Rulebook"
+
+[node name="MedicalAssistance" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
+theme_override_font_sizes/font_size = 25
+text = "Medical Assistance
+Application Form, Government ID, Medical Certificate, Hospital Bill"
+
+[node name="SelectionPrompt" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
+theme_override_font_sizes/font_size = 23
+text = "Select at least one rule the applicant violated."
+
+[node name="Rules" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ConfirmRejection" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+visible = false
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Hold to confirm rejection"
+script = ExtResource("2_hold")
+
+[node name="Close" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 26
+text = "Close"

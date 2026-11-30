@@ -4,6 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://bbgg87kekbbsw" path="res://assets/backgrounds/bg_main_full.png" id="2_kdkr1"]
 [ext_resource type="Texture2D" uid="uid://8vnwsrq4rpj5" path="res://assets/backgrounds/window.png" id="3_n672w"]
 [ext_resource type="PackedScene" uid="uid://durk3clp6d5of" path="res://scenes/characters/citizen.tscn" id="4_kdkr1"]
+[ext_resource type="Script" path="res://scenes/documents/document_desk.gd" id="5_desk"]
+[ext_resource type="PackedScene" path="res://scenes/documents/document_close_up.tscn" id="6_close"]
+[ext_resource type="PackedScene" path="res://scenes/documents/desk_reference_tools.tscn" id="7_tools"]
 
 [node name="Main" type="Node2D" unique_id=431007011]
 script = ExtResource("1_miinw")
@@ -24,3 +27,46 @@ centered = false
 z_index = 1
 position = Vector2(960, 540)
 scale = Vector2(0.5, 0.5)
+
+[node name="SpeakerButton" type="Button" parent="."]
+visible = false
+z_index = 3
+offset_left = 1624.0
+offset_top = 836.0
+offset_right = 1848.0
+offset_bottom = 908.0
+theme_override_font_sizes/font_size = 30
+text = "NEXT PO!"
+
+[node name="SpeakerAnnouncement" type="Label" parent="."]
+visible = false
+z_index = 3
+offset_left = 1544.0
+offset_top = 766.0
+offset_right = 1848.0
+offset_bottom = 820.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+text = "NEXT PO!"
+horizontal_alignment = 2
+
+[node name="DocumentDesk" type="Control" parent="."]
+z_index = 3
+offset_top = 1080.0
+offset_right = 1920.0
+offset_bottom = 2160.0
+mouse_filter = 2
+script = ExtResource("5_desk")
+
+[node name="DeskReferenceTools" parent="DocumentDesk" instance=ExtResource("7_tools")]
+visible = false
+
+[node name="DocumentCloseUp" parent="DocumentDesk" instance=ExtResource("6_close")]
+
+[node name="CitationPopup" type="AcceptDialog" parent="."]
+visible = false
+title = "Citation issued"
+size = Vector2i(540, 180)
+ok_button_text = "Close"
