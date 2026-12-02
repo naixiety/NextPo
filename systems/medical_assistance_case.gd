@@ -5,11 +5,8 @@ const REQUIRED_DOCUMENTS := [
 ]
 
 const RULES := {
-	"required_packet": "All four required documents must be present.",
-	"paper_condition": "Any tear or stain makes a document invalid.",
+	"required_packet": "Required: Application Form, Government ID, Medical Certificate, and Hospital Bill.",
 	"certificate_signature": "The Medical Certificate must be signed.",
-	"municipal_record": "The applicant must have a municipal record.",
-	"identity_match": "The applicant's name and photo must match the municipal record.",
 }
 
 const GIVEN_NAMES := {
@@ -50,6 +47,23 @@ static func generate(gender: String, rng: RandomNumberGenerator) -> Dictionary:
 		"id_number": "SI-%06d" % rng.randi_range(1, 999999),
 		"bill_total": bill_total,
 		"amount_paid": amount_paid,
+	}
+
+
+static func tutorial_case() -> Dictionary:
+	return {
+		"is_tutorial": true,
+		"service": "Medical Assistance",
+		"applicant_name": "Elena Reyes",
+		"municipal_record_name": "Elena Reyes",
+		"required_documents": REQUIRED_DOCUMENTS.duplicate(),
+		"medical_certificate_defects": [],
+		"application_number": "MA-000001",
+		"birth_date": "12 Jun 1986",
+		"address": "24 Mabini St., San Ignacio",
+		"id_number": "SI-000124",
+		"bill_total": 18000,
+		"amount_paid": 4000,
 	}
 
 

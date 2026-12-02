@@ -2,6 +2,8 @@
 extends Node
 
 const SAVE_PATH := "user://savegame.json"
+const PENDING_SAVE_PATH := "user://savegame.json.tmp"
+const TOTAL_DAYS := 5
 
 var current_day: int = 1
 var citations: int = 0
@@ -19,21 +21,35 @@ func new_game() -> void:
 	save_game()
 
 
-func save_game() -> void:
+func save_game() -> bool:
 	var data := {
 		"current_day": current_day,
 		"citations": citations,
 		"public_trust": public_trust
 	}
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(PENDING_SAVE_PATH, FileAccess.WRITE)
 
 	if file == null:
 		push_error("Unable to save game.")
-		return
+		return false
 
 	file.store_string(JSON.stringify(data))
+	file.flush()
+	var write_error := file.get_error()
 	file.close()
+	if write_error != OK:
+		push_error("Unable to write game save.")
+		return false
+
+	var rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(PENDING_SAVE_PATH),
+		ProjectSettings.globalize_path(SAVE_PATH)
+	)
+	if rename_error != OK:
+		push_error("Unable to replace game save.")
+		return false
+	return true
 
 
 func load_game() -> bool:
@@ -58,6 +74,9 @@ func load_game() -> bool:
 	return true
 
 
-func complete_day() -> void:
+func complete_day() -> bool:
 	current_day += 1
-	save_game()
+	if save_game():
+		return true
+	current_day -= 1
+	return false

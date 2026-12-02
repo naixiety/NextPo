@@ -7,6 +7,19 @@
 [ext_resource type="Script" path="res://scenes/documents/document_desk.gd" id="5_desk"]
 [ext_resource type="PackedScene" path="res://scenes/documents/document_close_up.tscn" id="6_close"]
 [ext_resource type="PackedScene" path="res://scenes/documents/desk_reference_tools.tscn" id="7_tools"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/day_newspaper.tscn" id="8_news"]
+[ext_resource type="Script" path="res://scenes/gameplay/day_one_guide.gd" id="9_guide"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guide"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.13, 0.10, 0.08, 0.94)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
 [node name="Main" type="Node2D" unique_id=431007011]
 script = ExtResource("1_miinw")
@@ -70,3 +83,47 @@ visible = false
 title = "Citation issued"
 size = Vector2i(540, 180)
 ok_button_text = "Close"
+
+[node name="ShiftTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="ShiftUI" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="ShiftClock" type="Label" parent="ShiftUI"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 22.0
+offset_right = 270.0
+offset_bottom = 68.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.06, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 29
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DayOneGuide" type="PanelContainer" parent="ShiftUI"]
+unique_name_in_owner = true
+visible = false
+offset_left = 34.0
+offset_top = 22.0
+offset_right = 534.0
+offset_bottom = 90.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_guide")
+script = ExtResource("9_guide")
+
+[node name="Hint" type="Label" parent="ShiftUI/DayOneGuide"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="DaySummary" parent="ShiftUI" instance=ExtResource("8_news")]
+unique_name_in_owner = true
+visible = false

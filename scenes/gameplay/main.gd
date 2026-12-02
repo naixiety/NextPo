@@ -6,6 +6,7 @@ extends Node2D
 const CITIZEN_VIEW = Vector2(960, 540)
 const DESK_VIEW = Vector2(960, 1620)
 const CAMERA_DURATION = 0.45
+const MAIN_MENU := "res://scenes/menus/main_menu.tscn"
 
 # CITIZEN SETTINGS
 
@@ -13,6 +14,16 @@ const CITIZEN_INTERVAL = 0.2
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const HAPPY_EXPRESSION = preload("res://assets/characters/expressions/happy.PNG")
 const SAD_EXPRESSION = preload("res://assets/characters/expressions/sad.PNG")
+const TUTORIAL_APPEARANCE := {
+	"gender": "female",
+	"body": preload("res://assets/characters/bodies/female_warm.PNG"),
+	"clothes": preload("res://assets/characters/clothing/female_1.PNG"),
+	"hair": preload("res://assets/characters/hair/female_hair_1.PNG"),
+	"expression": preload("res://assets/characters/expressions/worried.PNG"),
+	"accessory": null,
+}
+
+@export var shift_seconds := 300.0
 
 @onready var camera: Camera2D = $Camera2D
 @onready var citizen = $Citizen
@@ -20,6 +31,10 @@ const SAD_EXPRESSION = preload("res://assets/characters/expressions/sad.PNG")
 @onready var speaker_announcement: Label = $SpeakerAnnouncement
 @onready var document_desk = $DocumentDesk
 @onready var citation_popup: AcceptDialog = $CitationPopup
+@onready var shift_timer: Timer = $ShiftTimer
+@onready var shift_clock: Label = %ShiftClock
+@onready var day_summary = %DaySummary
+@onready var day_one_guide = %DayOneGuide
 
 enum View { CITIZEN, DESK }
 
@@ -33,6 +48,10 @@ var case_rng := RandomNumberGenerator.new()
 
 var is_transitioning: bool = false
 var is_submitting := false
+var shift_closing := false
+var applications_processed := 0
+var starting_citations := 0
+var elena_decision := ""
 
 
 func _ready() -> void:
@@ -46,20 +65,39 @@ func _ready() -> void:
 	document_desk.close_up.rejection_requested.connect(document_desk.reference_tools.open_for_rejection)
 	document_desk.reference_tools.rejection_cancelled.connect(document_desk.close_up.cancel_rejection)
 	document_desk.reference_tools.rejection_confirmed.connect(_reject_application)
+	shift_timer.timeout.connect(_on_closing_time)
+	day_summary.next_day_button.pressed.connect(_start_next_day)
+	day_summary.retry_save_button.pressed.connect(_save_completed_day)
+	day_summary.return_to_menu.pressed.connect(_return_to_menu)
+	set_process(false)
 
 	if GameManager.is_arcade_mode():
 		await spawn_citizen()
+	else:
+		starting_citations = SaveManager.citations
+		shift_clock.show()
+		_show_clock(shift_seconds)
+		if SaveManager.current_day == 1:
+			document_desk.close_up.document_opened.connect(day_one_guide.on_document_opened)
+			document_desk.reference_tools.rulebook_opened.connect(day_one_guide.on_rulebook_opened)
+			document_desk.reference_tools.record_ready.connect(day_one_guide.on_record_ready)
+			day_one_guide.begin()
 
 
 func _on_speaker_pressed() -> void:
-	if is_transitioning or not current_citizen.is_empty():
+	if not GameManager.is_story_mode() or shift_closing or is_transitioning or not current_citizen.is_empty():
 		return
 
 	speaker_button.disabled = true
+	if shift_timer.is_stopped():
+		shift_timer.start(shift_seconds)
+		set_process(true)
 	speaker_announcement.show()
 	await spawn_citizen()
 	speaker_announcement.hide()
-	speaker_button.disabled = not current_citizen.is_empty()
+	speaker_button.disabled = shift_closing or not current_citizen.is_empty()
+	if shift_closing and current_citizen.is_empty():
+		_complete_shift()
 
 
 func dismiss_story_applicant() -> void:
@@ -86,6 +124,10 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 
 	is_transitioning = true
 	is_submitting = true
+	applications_processed += 1
+	if current_case.get("is_tutorial", false):
+		elena_decision = "approved" if approved else "rejected"
+		day_one_guide.finish()
 	var error := MedicalAssistanceCase.decision_error(current_case, approved, reasons)
 	if not error.is_empty():
 		SaveManager.citations += 1
@@ -110,10 +152,66 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 
 
 func _finish_story_applicant() -> void:
+	day_one_guide.finish()
 	current_case = {}
 	current_citizen = {}
 	is_transitioning = false
-	speaker_button.disabled = false
+	if shift_closing:
+		_complete_shift()
+	else:
+		speaker_button.disabled = false
+
+
+func _process(_delta: float) -> void:
+	_show_clock(shift_timer.time_left)
+
+
+func _show_clock(seconds_left: float) -> void:
+	var seconds := ceili(seconds_left)
+	shift_clock.text = "Day %d  |  %d:%02d" % [SaveManager.current_day, floori(seconds / 60.0), seconds % 60]
+
+
+func _on_closing_time() -> void:
+	shift_closing = true
+	set_process(false)
+	speaker_button.disabled = true
+	if is_transitioning or not current_citizen.is_empty():
+		shift_clock.text = "Closing time • Finish this applicant"
+	else:
+		_complete_shift()
+
+
+func _complete_shift() -> void:
+	if day_summary.visible:
+		return
+	shift_clock.hide()
+	document_desk.clear_packet()
+	day_summary.publish(
+		SaveManager.current_day, applications_processed,
+		SaveManager.citations - starting_citations, elena_decision
+	)
+	_save_completed_day()
+
+
+func _save_completed_day() -> void:
+	var saved := SaveManager.complete_day()
+	day_summary.save_status.text = "Progress saved." if saved else "Could not save progress. Try again."
+	day_summary.retry_save_button.visible = not saved
+	day_summary.next_day_button.visible = saved and SaveManager.current_day <= SaveManager.TOTAL_DAYS
+	if day_summary.next_day_button.visible:
+		day_summary.next_day_button.grab_focus()
+	elif day_summary.retry_save_button.visible:
+		day_summary.retry_save_button.grab_focus()
+	else:
+		day_summary.return_to_menu.grab_focus()
+
+
+func _start_next_day() -> void:
+	get_tree().reload_current_scene()
+
+
+func _return_to_menu() -> void:
+	get_tree().change_scene_to_file(MAIN_MENU)
 
 
 # KEYBOARD INPUT
@@ -134,7 +232,7 @@ func _input(event: InputEvent) -> void:
 # MOUSE INPUT
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_submitting:
+	if is_submitting or day_summary.visible:
 		return
 
 	if event is InputEventMouseButton and event.pressed:
@@ -154,6 +252,7 @@ func switch_view(new_view: View) -> void:
 		return
 
 	current_view = new_view
+	day_one_guide.view_changed(current_view == View.DESK)
 
 	if camera_tween and camera_tween.is_running():
 		camera_tween.kill()
@@ -186,7 +285,7 @@ func spawn_citizen() -> void:
 
 	is_transitioning = true
 
-	var generated_citizen = citizen_generator.generate()
+	var generated_citizen: Dictionary = TUTORIAL_APPEARANCE if day_one_guide.active else citizen_generator.generate()
 
 	if generated_citizen.is_empty():
 		push_error("Failed to generate citizen. Check asset paths.")
@@ -195,7 +294,10 @@ func spawn_citizen() -> void:
 
 	current_citizen = generated_citizen
 	if GameManager.is_story_mode():
-		current_case = MedicalAssistanceCase.generate(current_citizen["gender"], case_rng)
+		if day_one_guide.active:
+			current_case = MedicalAssistanceCase.tutorial_case()
+		else:
+			current_case = MedicalAssistanceCase.generate(current_citizen["gender"], case_rng)
 
 	apply_citizen_appearance()
 
@@ -203,6 +305,7 @@ func spawn_citizen() -> void:
 
 	if GameManager.is_story_mode():
 		document_desk.show_packet(current_case, current_citizen)
+		day_one_guide.on_applicant_arrived()
 
 	is_transitioning = false
 

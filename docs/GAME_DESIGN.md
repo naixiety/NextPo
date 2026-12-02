@@ -15,9 +15,9 @@ The planned services are Medical Assistance, Educational Assistance, Business Pe
 
 Medical Assistance is the first playable service. It requires an Application Form, Government ID, Medical Certificate, and Hospital Bill. The prototype varies the applicant, certificate condition, and municipal record across calls. It can show a matching name, a different registered name with the applicant's portrait, or no record.
 
-The planned paper documents are Application Form, Government ID, Medical Certificate, Hospital Bill, School Certification, and Business Registration. The Municipal Record is displayed on the tablet only. The lookup takes time and continues while the player inspects other papers.
+The planned paper documents are Application Form, Government ID, Medical Certificate, Hospital Bill, School Certification, and Business Registration. All services are for San Ignacio citizens. The tablet's Municipal Record establishes citizenship. A missing record means the applicant is ineligible. A record whose identity differs from the submitted documents means the applicant has failed the identity check. The lookup takes time and continues while the player inspects other papers.
 
-Any tear or stain makes a document invalid. The rulebook must state this explicitly.
+The MASA Rulebook covers all services. It has general rules for citizenship, identity, and document condition, followed by each service's own requirements. Any tear or stain makes a document invalid.
 
 ### Applicant encounter
 
@@ -28,6 +28,8 @@ Any tear or stain makes a document invalid. The rulebook must state this explici
 5. The form is stamped, the packet animates back to the citizen, and the citizen reacts before leaving. The window stays empty until the player calls again. A citation is shown in a popup when incurred.
 
 The timer applies to the working day. Application form checkboxes and final submission require hold-to-confirm. Cases may appear ambiguous, and their outcome is evaluated against established procedural rules. Document processing is the primary interaction. There is currently no dialogue system planned.
+
+In the first timed playtest, each shift lasts five minutes and starts on the first NEXT PO! call. The clock continues during document inspection, rulebook use, and tablet lookup. At closing time, stop calling new applicants and let the current applicant's encounter finish. If there is no active applicant, end the shift immediately. The day summary shows applications processed and citations issued during that shift.
 
 ### Citizens and office
 
@@ -45,12 +47,14 @@ The first playable pass uses a 0.8-second hold. A rejection is justified when at
 
 After the working day, a newspaper scene shows consequences for selected applicants based on the player's decisions.
 
+In the first playable pass, Day 1 begins with Elena Reyes, a fixed Medical Assistance applicant whose documents and record meet the requirements. On-screen hints guide the player through calling her, using the desk, checking the rulebook, and submitting a decision. The timer and normal interactions remain active. Later applicants are randomized. The San Ignacio Chronicle reports Elena's recovery after approval or delayed follow-up care after rejection. Shifts without an authored outcome show a short closing notice and the shift totals.
+
 ## Unresolved design decisions
 
 | Decision | What needs confirmation |
 |---|---|
 | Documents and rules | Exact fields, required documents per service, validation criteria, and allowable rejection justifications. |
-| Timing | Day duration, tablet lookup delay, and how a pending application is handled when the day ends. |
+| Timing | Tune the five-minute shift and three-second tablet lookup after playtesting. |
 | Confirmation and citations | Hold duration and feedback, and whether a wrong decision and wrong reason can incur separate citations. |
 | Citizen behavior and public trust | Starting mood probabilities, which reactions follow each outcome, how trust changes, and how later days reflect it. |
 | Arcade | Scoring, difficulty progression, and the conditions that end a run. |

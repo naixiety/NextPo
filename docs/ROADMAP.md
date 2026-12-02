@@ -14,7 +14,8 @@ The first Medical Assistance encounter is playable in Story. Call an applicant, 
 
 ## After the first encounter
 
-- Add the working-day timer, end-of-day newspaper with outcomes for selected applicants, Story autosave, mid-day restart, and day-one tutorial. Verify that Arcade cannot change Story progress.
+- Implemented the five-minute Story shift, closing after the active encounter, day-end autosave, and mid-day restart from the last saved day. Story returns to the menu after Day 5.
+- Implemented Day 1 guidance with a fixed Medical Assistance applicant and a newspaper that branches on her decision. Playtest the instructions, shift pacing, and newspaper timing before expanding the campaign.
 - Expand across the remaining services after approval of their document fields and rules.
 - Build the five-day campaign, public trust effects, and Arcade-specific progression after their outstanding design decisions are confirmed.
 

@@ -2,8 +2,11 @@ extends Control
 
 signal rejection_confirmed(reasons: Array[String])
 signal rejection_cancelled
+signal rulebook_opened
+signal record_ready
 
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
+const MunicipalRules = preload("res://systems/municipal_rules.gd")
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const LOOKUP_DELAY := 3.0
 
@@ -68,6 +71,7 @@ func _input(event: InputEvent) -> void:
 
 func _open_rulebook() -> void:
 	_show_rulebook(false)
+	rulebook_opened.emit()
 
 
 func open_for_rejection() -> void:
@@ -97,8 +101,19 @@ func _close_rulebook() -> void:
 
 
 func _build_rules() -> void:
-	for rule_id: String in MedicalAssistanceCase.RULES:
-		var description: String = MedicalAssistanceCase.RULES[rule_id]
+	_add_rule_section("All applications", MunicipalRules.RULES)
+	_add_rule_section("Medical Assistance", MedicalAssistanceCase.RULES)
+
+
+func _add_rule_section(title: String, descriptions: Dictionary) -> void:
+	var heading := Label.new()
+	heading.text = title
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_color_override("font_color", Color("#382819"))
+	rules.add_child(heading)
+
+	for rule_id: String in descriptions:
+		var description: String = descriptions[rule_id]
 		var label := Label.new()
 		label.text = description
 		label.add_theme_font_size_override("font_size", 23)
@@ -157,8 +172,10 @@ func _show_record() -> void:
 	var record_name: String = applicant["municipal_record_name"]
 	if record_name.is_empty():
 		tablet_status.text = "No municipal record found"
+		record_ready.emit()
 		return
 
 	tablet_status.text = record_name
 	DocumentPortrait.add_layers(record_photo, appearance, Rect2(Vector2.ZERO, record_photo.size))
 	record_photo.show()
+	record_ready.emit()

@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal approval_confirmed
 signal rejection_requested
+signal document_opened(document_id: String)
 
 const UNSIGNED_CERTIFICATE = preload("res://assets/documents/base/medical_nosign.png")
 const TEAR = preload("res://assets/documents/defects/paper_tear_1.png")
@@ -79,6 +80,7 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 	decision_controls.visible = document_id == "application_form"
 	_fit_paper()
 	close_button.grab_focus()
+	document_opened.emit(document_id)
 
 
 func close() -> void:

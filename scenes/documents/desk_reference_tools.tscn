@@ -138,13 +138,6 @@ theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
 theme_override_font_sizes/font_size = 40
 text = "MASA Rulebook"
 
-[node name="MedicalAssistance" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
-theme_override_font_sizes/font_size = 25
-text = "Medical Assistance
-Application Form, Government ID, Medical Certificate, Hospital Bill"
-
 [node name="SelectionPrompt" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 visible = false
 layout_mode = 2
