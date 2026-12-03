@@ -3,6 +3,7 @@ extends Control
 signal close_requested
 signal retry_requested
 signal profile_opened(profile: Dictionary)
+signal results_shown
 
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
 
@@ -10,6 +11,7 @@ var panel: PanelContainer
 var status: Label
 var body: VBoxContainer
 var profiles: Array[Dictionary] = []
+var first_result_button: Button
 
 
 func _ready() -> void:
@@ -25,7 +27,7 @@ func _ready() -> void:
 	# Leave the upper-left tutorial guide and upper-right pause control accessible.
 	panel = PanelContainer.new()
 	add_child(panel)
-	panel.anchor_left = 0.29
+	panel.anchor_left = 0.34
 	panel.anchor_top = 0.12
 	panel.anchor_right = 0.96
 	panel.anchor_bottom = 0.92
@@ -94,14 +96,17 @@ func show_results(records: Array[Dictionary]) -> void:
 	status.text = "%d matching record(s) found" % profiles.size()
 	if profiles.is_empty():
 		body.add_child(_label("No municipal records found.", 28))
-		return
-	body.add_child(_label("Select a name to inspect its full record.", 24))
-	for i in range(profiles.size()):
-		var profile: Dictionary = profiles[i]
-		var button := _button("%02d   %s" % [i + 1, profile["name"]])
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.pressed.connect(_open_profile.bind(i))
-		body.add_child(button)
+	else:
+		body.add_child(_label("Select a name to inspect its full record.", 24))
+		for i in range(profiles.size()):
+			var profile: Dictionary = profiles[i]
+			var button := _button("%02d   %s" % [i + 1, profile["name"]])
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.pressed.connect(_open_profile.bind(i))
+			body.add_child(button)
+			if i == 0:
+				first_result_button = button
+	results_shown.emit()
 
 
 func reset() -> void:
@@ -145,6 +150,7 @@ func _open_profile(index: int) -> void:
 
 
 func _clear_body() -> void:
+	first_result_button = null
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()

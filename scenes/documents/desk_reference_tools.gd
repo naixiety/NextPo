@@ -3,23 +3,48 @@ extends Control
 signal rejection_confirmed(reasons: Array[String])
 signal rejection_cancelled
 signal rulebook_opened
-signal record_ready
+signal record_ready(profile: Dictionary)
 signal lookup_started
 
 const MunicipalRecords = preload("res://scenes/documents/municipal_records.gd")
 const MunicipalRules = preload("res://systems/municipal_rules.gd")
-const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
-const EducationalAssistanceCase = preload("res://systems/educational_assistance_case.gd")
+const StoryServices = preload("res://systems/story_services.gd")
 const GENERAL_SECTION := "All applications"
+const BOOKMARK_TITLES := {
+	GENERAL_SECTION: "General Rules",
+	"Medical Assistance": "Medical",
+	"Educational Assistance": "Education",
+}
+const REASON_CAPTIONS := {
+	"municipal_record": "Missing municipal registration",
+	"identity_match": "Identity does not match",
+	"paper_condition": "Damaged or stained document",
+	"id_expiry": "Expired government ID",
+	"required_packet": "Missing required documents",
+	"certificate_signature": "Unsigned medical certificate",
+	"educational_packet": "Missing required documents",
+	"student_name": "Student name mismatch",
+	"school_signature": "Missing registrar signature",
+	"business_packet": "Missing required documents",
+	"permit_owner": "Permit owner mismatch",
+	"permit_business": "Business name or type mismatch",
+	"permit_signature": "Missing mayor’s signature",
+	"permit_expiry": "Expired business permit",
+	"clearance_packet": "Missing required documents",
+	"clearance_purpose": "Missing clearance purpose",
+}
 
 @onready var rulebook_overlay: Control = $ReferenceOverlay/RulebookOverlay
 @onready var rulebook_button: Button = $Rulebook
 @onready var close_rulebook_button: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Close
-@onready var section_tabs: HFlowContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/SectionTabs
+@onready var bookmarks: HFlowContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Bookmarks
 @onready var rule_scroll: ScrollContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/RuleScroll
-@onready var rules: VBoxContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/RuleScroll/Rules
+@onready var rules: VBoxContainer = rule_scroll.get_node("Rules")
 @onready var selection_prompt: Label = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/SelectionPrompt
 @onready var rejection_button: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/ConfirmRejection
+@onready var previous_page: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/Previous
+@onready var next_page: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/Next
+@onready var page_number: Label = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/PageNumber
 @onready var monitor: Button = $Monitor
 @onready var monitor_status: Label = $Monitor/Status
 @onready var record_photo: Control = $Monitor/Photo
@@ -29,12 +54,14 @@ var applicant: Dictionary = {}
 var appearance: Dictionary = {}
 var selecting_reasons := false
 var reason_checks: Dictionary[String, CheckBox] = {}
+var reason_pages: Dictionary[String, String] = {}
 var rule_sections: Dictionary[String, VBoxContainer] = {}
-var reason_sections: Dictionary[String, String] = {}
-var section_buttons: Dictionary[String, Button] = {}
-var active_section := ""
+var bookmark_buttons: Dictionary[String, Button] = {}
+var page_titles: Array[String] = []
+var page_index := 0
 var allow_rulebook_open := true
 var allow_lookup := true
+var required_reading_page := ""
 var records_ui = MunicipalRecords.new()
 var crash_timer := Timer.new()
 var lookup_state := "idle"
@@ -50,6 +77,8 @@ func _ready() -> void:
 	monitor.pressed.connect(_start_lookup)
 	lookup_timer.timeout.connect(_show_record)
 	rejection_button.pressed.connect(_confirm_rejection)
+	previous_page.pressed.connect(_turn_page.bind(-1))
+	next_page.pressed.connect(_turn_page.bind(1))
 	$ReferenceOverlay.add_child(records_ui)
 	records_ui.close_requested.connect(close_records)
 	records_ui.retry_requested.connect(_begin_lookup)
@@ -101,12 +130,21 @@ func close_records() -> void:
 	records_ui.hide()
 
 
+func service_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	for title: String in rule_sections.keys():
+		if title != GENERAL_SECTION:
+			names.append(title)
+	return names
+
+
 func _input(event: InputEvent) -> void:
 	if is_records_open() and event.is_action_pressed("ui_cancel"):
 		close_records()
 		get_viewport().set_input_as_handled()
 	elif is_rulebook_open() and event.is_action_pressed("ui_cancel"):
-		_close_rulebook()
+		if not close_rulebook_button.disabled:
+			_close_rulebook()
 		get_viewport().set_input_as_handled()
 
 
@@ -126,30 +164,52 @@ func _show_rulebook(select_reasons: bool) -> void:
 	for check in reason_checks.values():
 		check.set_pressed_no_signal(false)
 		check.visible = select_reasons
-	for section_title in section_buttons:
-		section_buttons[section_title].visible = _section_allowed(section_title)
+	page_titles.clear()
+	var service: String = applicant.get("service", "")
+	for section_title in rule_sections:
+		var available := not select_reasons or section_title == GENERAL_SECTION or section_title == service
+		bookmark_buttons[section_title].visible = available
+		if available:
+			page_titles.append(section_title)
+	page_index = page_titles.size() - 1 if select_reasons else 0
+	_show_page()
 	rejection_button.visible = select_reasons
+	_update_confirmation(false)
 	selection_prompt.visible = select_reasons
 	close_rulebook_button.text = "Back to application" if select_reasons else "Close"
-	_show_section(GENERAL_SECTION)
-	_update_confirmation(false)
 	rulebook_overlay.show()
 	close_rulebook_button.grab_focus()
 
 
-func _section_allowed(title: String) -> bool:
-	return not selecting_reasons or title == GENERAL_SECTION or title == applicant.get("service", "")
-
-
-func _show_section(title: String) -> void:
-	if not rule_sections.has(title) or not _section_allowed(title):
+func _turn_page(direction: int) -> void:
+	var new_index := page_index + direction
+	if new_index < 0 or new_index >= page_titles.size():
 		return
-	active_section = title
-	for section_title in rule_sections:
-		var is_active := section_title == active_section
-		rule_sections[section_title].visible = is_active
-		section_buttons[section_title].set_pressed_no_signal(is_active)
+	page_index = new_index
+	_show_page()
+
+
+func _open_bookmark(title: String) -> void:
+	var index := page_titles.find(title)
+	if index == -1:
+		return
+	page_index = index
+	_show_page()
+
+
+func _show_page() -> void:
+	var active_title := page_titles[page_index]
+	if active_title == required_reading_page:
+		required_reading_page = ""
+	for title in rule_sections:
+		var is_active := title == active_title
+		rule_sections[title].visible = is_active
+		bookmark_buttons[title].set_pressed_no_signal(is_active)
 	rule_scroll.set_deferred("scroll_vertical", 0)
+	page_number.text = "Page %d of %d" % [page_index + 1, page_titles.size()]
+	previous_page.disabled = page_index == 0
+	next_page.disabled = page_index == page_titles.size() - 1
+	close_rulebook_button.disabled = not required_reading_page.is_empty()
 
 
 func _close_rulebook() -> void:
@@ -161,65 +221,39 @@ func _close_rulebook() -> void:
 
 func _build_rules() -> void:
 	_add_rule_section(GENERAL_SECTION, MunicipalRules.RULES)
-	_add_rule_section(MedicalAssistanceCase.SERVICE, MedicalAssistanceCase.RULES)
-	_add_rule_section(EducationalAssistanceCase.SERVICE, EducationalAssistanceCase.RULES)
-
-
-func _reason_caption(rule_id: String) -> String:
-	match rule_id:
-		"municipal_record": return "Missing municipal registration"
-		"identity_match": return "Identity does not match"
-		"paper_condition": return "Damaged or stained document"
-		"id_expiry": return "Expired government ID"
-		"required_packet", "educational_packet": return "Missing required documents"
-		"certificate_signature": return "Unsigned medical certificate"
-		"student_name": return "Student name mismatch"
-		"school_signature": return "Missing registrar signature"
-		_: return rule_id.replace("_", " ").capitalize()
-
-
-func _book_label(text: String, font_size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color("#382819"))
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return label
+	for service in StoryServices.SERVICES:
+		_add_rule_section(service.SERVICE, service.RULES)
 
 
 func _add_rule_section(title: String, descriptions: Dictionary) -> void:
-	var tab := Button.new()
-	tab.text = "General Rules" if title == GENERAL_SECTION else title
-	tab.toggle_mode = true
-	tab.custom_minimum_size = Vector2(0, 52)
-	tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tab.add_theme_font_size_override("font_size", 23)
-	section_tabs.add_child(tab)
-	section_buttons[title] = tab
-	tab.pressed.connect(_show_section.bind(title))
+	var bookmark := Button.new()
+	bookmark.text = BOOKMARK_TITLES.get(title, title)
+	bookmark.tooltip_text = title if title != GENERAL_SECTION else "General Rules"
+	bookmark.toggle_mode = true
+	bookmark.custom_minimum_size.y = 40
+	bookmark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bookmark.add_theme_font_size_override("font_size", 25)
+	bookmarks.add_child(bookmark)
+	bookmark_buttons[title] = bookmark
+	bookmark.pressed.connect(_open_bookmark.bind(title))
 
 	var section := VBoxContainer.new()
-	section.add_theme_constant_override("separation", 16)
+	section.add_theme_constant_override("separation", 17)
 	rules.add_child(section)
 	rule_sections[title] = section
-	section.add_child(_book_label(tab.text, 32))
 
-	if title == GENERAL_SECTION:
-		section.add_child(_book_label("Check the applicant's name, photo, date of birth and address. Open similar-name profiles before deciding. A PC error is not proof of missing registration; retry first.", 23))
-		section.add_child(_book_label("Warrants, tax status, voter status and other recorded violations are informational unless an applicable service rule says otherwise.", 23))
+	section.add_child(_book_label(title, 38))
 
 	for rule_id: String in descriptions:
-		var description: String = descriptions[rule_id]
 		var entry := VBoxContainer.new()
 		entry.add_theme_constant_override("separation", 4)
 		section.add_child(entry)
-		entry.add_child(_book_label(description, 23))
+		entry.add_child(_book_label(descriptions[rule_id], 29))
 
 		var check := CheckBox.new()
-		check.text = _reason_caption(rule_id)
+		check.text = REASON_CAPTIONS.get(rule_id, rule_id.replace("_", " ").capitalize())
 		check.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		check.add_theme_font_size_override("font_size", 23)
+		check.add_theme_font_size_override("font_size", 29)
 		check.add_theme_color_override("font_color", Color("#382819"))
 		check.add_theme_color_override("font_hover_color", Color("#5f3519"))
 		check.add_theme_color_override("font_pressed_color", Color("#382819"))
@@ -233,15 +267,28 @@ func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 		check.hide()
 		check.toggled.connect(_update_confirmation)
 		reason_checks[rule_id] = check
-		reason_sections[rule_id] = title
+		reason_pages[rule_id] = title
 
-	section.hide()
+	if title == GENERAL_SECTION:
+		section.add_child(HSeparator.new())
+		section.add_child(_book_label("Using Municipal Records", 33))
+		section.add_child(_book_label("Open similar-name profiles and compare the name, photo and birth date. Check the registered address for context. If the PC fails, retry the lookup before deciding whether a registration is missing.", 29))
+		section.add_child(_book_label("Warrants, tax status, voter status and recorded violations are informational unless a service rule explicitly uses them.", 29))
+
+
+func _book_label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", Color("#382819"))
+	return label
 
 
 func _update_confirmation(_checked: bool) -> void:
 	var count := _selected_reasons().size()
 	rejection_button.disabled = count == 0
-	selection_prompt.text = "Select violated rules in any available section. Selected: %d" % count
+	selection_prompt.text = "Select at least one violated rule. Selected: %d" % count
 
 
 func _confirm_rejection() -> void:
@@ -255,11 +302,8 @@ func _confirm_rejection() -> void:
 
 func _selected_reasons() -> Array[String]:
 	var selected: Array[String] = []
-	if not selecting_reasons:
-		return selected
-	# Hidden tabs can still contain checked, applicable reasons.
 	for rule_id in reason_checks:
-		if _section_allowed(reason_sections[rule_id]) and reason_checks[rule_id].button_pressed:
+		if page_titles.has(reason_pages[rule_id]) and reason_checks[rule_id].button_pressed:
 			selected.append(rule_id)
 	return selected
 
@@ -313,11 +357,11 @@ func _render_results() -> void:
 	records_ui.show_results(records)
 
 
-func _on_profile_opened(_profile: Dictionary) -> void:
+func _on_profile_opened(profile: Dictionary) -> void:
 	if crash_pending and crash_timer.is_stopped():
 		crash_timer.start(0.9)
 	# Tutorial advances when a profile is inspected, not merely when lookup ends.
-	record_ready.emit()
+	record_ready.emit(profile)
 
 
 func _crash_during_inspection() -> void:

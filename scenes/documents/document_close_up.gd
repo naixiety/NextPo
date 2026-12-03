@@ -5,6 +5,7 @@ signal rejection_requested
 signal document_opened(document_id: String)
 
 const UNSIGNED_CERTIFICATE = preload("res://assets/documents/base/medical_nosign.png")
+const UNSIGNED_PERMIT = preload("res://assets/documents/base/buspermit_nosign.png")
 const TEAR = preload("res://assets/documents/defects/paper_tear_1.png")
 const STAIN = preload("res://assets/documents/defects/stain_1.png")
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
@@ -49,6 +50,7 @@ func _ready() -> void:
 
 func open_document(document_id: String, base_art: Texture2D, applicant: Dictionary, appearance: Dictionary) -> void:
 	close()
+	current_document_id = document_id
 	paper.texture = base_art
 	var name_text: String = applicant["applicant_name"]
 	var birth_date: String = applicant["birth_date"]
@@ -62,8 +64,15 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(applicant["address"], 482, 997)
 			_write("—", 482, 1079)
 			_write(applicant["service"], 482, 1250)
-			_write(applicant["request_purpose"], 482, 1332)
-			_write(_pesos(applicant["amount_requested"]), 482, 1414)
+			if applicant.has("request_purpose"):
+				_write(applicant["request_purpose"], 482, 1332)
+			if applicant.has("amount_requested"):
+				_write(_pesos(applicant["amount_requested"]), 482, 1414)
+			if applicant.has("business_name"):
+				_write(applicant["business_name"], 482, 1587)
+				_write(applicant["business_type"], 482, 1668)
+			if not applicant.get("clearance_purpose", "").is_empty():
+				_write(applicant["clearance_purpose"], 482, 1748)
 		"government_id":
 			DocumentPortrait.add_layers(paper, appearance, Rect2(89, 429, 355, 355))
 			_write(name_text, 838, 451)
@@ -101,8 +110,17 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(_pesos(applicant["amount_paid"]), 450, 1323)
 			_write(_pesos(applicant["amount_requested"]), 590, 1442)
 			_write_registrar_signature(applicant["school_certification_signed"])
+		"business_permit":
+			if not applicant["permit_signed"]:
+				paper.texture = UNSIGNED_PERMIT
+			_write(applicant["permit_number"], 529, 624)
+			_write(StoryCalendar.format_date(applicant["permit_issued"]), 529, 705)
+			_write(applicant["permit_business_name"], 529, 925)
+			_write(applicant["permit_owner"], 529, 1004)
+			_write(applicant["address"], 529, 1087)
+			_write(applicant["permit_business_type"], 529, 1170)
+			_write(StoryCalendar.format_date(applicant["permit_expiry"]), 592, 1643)
 
-	current_document_id = document_id
 	_set_decision_controls()
 	is_id = document_id == "government_id"
 	overlay.show()
@@ -273,7 +291,13 @@ func _write(value: String, x: float, center_y: float, font: Font = DOCUMENT_FONT
 	var field := Label.new()
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	field.add_theme_color_override("font_color", INK)
-	field.add_theme_font_size_override("font_size", 44)
+	var font_size := 50
+	match current_document_id:
+		"government_id":
+			font_size = 56
+		"school_certification":
+			font_size = 48
+	field.add_theme_font_size_override("font_size", font_size)
 	field.add_theme_font_override("font", font)
 	paper.add_child(field)
 	field.text = value

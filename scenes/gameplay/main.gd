@@ -16,7 +16,7 @@ const CITIZEN_INTERVAL = 0.2
 const ApplicationCase = preload("res://systems/application_case.gd")
 const MunicipalRecordGenerator = preload("res://systems/municipal_record_generator.gd")
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
-const EducationalAssistanceCase = preload("res://systems/educational_assistance_case.gd")
+const StoryServices = preload("res://systems/story_services.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
 const HAPPY_EXPRESSION = preload("res://assets/characters/expressions/happy.PNG")
 const SAD_EXPRESSION = preload("res://assets/characters/expressions/sad.PNG")
@@ -26,6 +26,14 @@ const TUTORIAL_APPEARANCE := {
 	"clothes": preload("res://assets/characters/clothing/female_1.PNG"),
 	"hair": preload("res://assets/characters/hair/female_hair_1.PNG"),
 	"expression": preload("res://assets/characters/expressions/worried.PNG"),
+	"accessory": null,
+}
+const REJECTION_PRACTICE_APPEARANCE := {
+	"gender": "male",
+	"body": preload("res://assets/characters/bodies/male_warm.PNG"),
+	"clothes": preload("res://assets/characters/clothing/male_1.PNG"),
+	"hair": preload("res://assets/characters/hair/male_hair_2.PNG"),
+	"expression": preload("res://assets/characters/expressions/neutral.PNG"),
 	"accessory": null,
 }
 
@@ -63,7 +71,7 @@ var shift_date: int
 var applications_processed := 0
 var applicants_called := 0
 var starting_citations := 0
-var elena_decision := ""
+var featured_decision := ""
 
 
 func _ready() -> void:
@@ -82,6 +90,7 @@ func _ready() -> void:
 	day_summary.retry_save_button.pressed.connect(_save_completed_day)
 	day_summary.return_to_menu.pressed.connect(_return_to_menu)
 	pause_menu.quit_requested.connect(_return_to_menu)
+	day_one_guide.skip_requested.connect(_skip_tutorial)
 	morning_memo.window_opened.connect(_on_window_opened)
 	set_process(false)
 
@@ -113,11 +122,15 @@ func _on_speaker_pressed() -> void:
 	speaker_button.disabled = true
 	day_one_guide.on_call_started()
 	if shift_timer.is_stopped() and not day_one_guide.active:
+		day_one_guide.hide()
 		shift_timer.start(shift_seconds)
 		set_process(true)
 	speaker_announcement.show()
 	await spawn_citizen()
 	speaker_announcement.hide()
+	if current_case.get("is_tutorial", false) and not day_one_guide.active:
+		await _finish_tutorial_skip()
+		return
 	speaker_button.disabled = shift_closing or not current_citizen.is_empty()
 	if shift_closing and current_citizen.is_empty():
 		_complete_shift()
@@ -133,6 +146,21 @@ func dismiss_story_applicant() -> void:
 	_finish_story_applicant()
 
 
+func _skip_tutorial() -> void:
+	if not day_one_guide.active or is_submitting:
+		return
+	day_one_guide.finish()
+	if not is_transitioning:
+		await _finish_tutorial_skip()
+
+
+func _finish_tutorial_skip() -> void:
+	if not current_case.is_empty():
+		await dismiss_story_applicant()
+	switch_view(View.CITIZEN)
+	day_one_guide.show_shift_start_message()
+
+
 func _approve_application() -> void:
 	await _submit_application(true, [])
 
@@ -145,15 +173,22 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 	if not GameManager.is_story_mode() or is_transitioning or current_case.is_empty() or not day_one_guide.can_submit():
 		return
 
-	is_transitioning = true
-	is_submitting = true
-	applications_processed += 1
-	if current_case.get("is_tutorial", false):
-		elena_decision = "approved" if approved else "rejected"
-		day_one_guide.finish()
-	var service = EducationalAssistanceCase if current_case["service"] == EducationalAssistanceCase.SERVICE else MedicalAssistanceCase
+	var service := StoryServices.for_name(current_case["service"])
 	var violations: Array[String] = service.violated_rules(current_case, shift_date)
 	var error := ApplicationCase.decision_error(violations, approved, reasons)
+	var practice: bool = current_case.get("is_tutorial", false)
+	if practice and not error.is_empty():
+		day_one_guide.show_practice_feedback()
+		return
+
+	is_transitioning = true
+	is_submitting = true
+	if practice:
+		day_one_guide.on_practice_submitted()
+	else:
+		applications_processed += 1
+	if current_case.get("featured_story", false):
+		featured_decision = "approved" if approved else "rejected"
 	if not error.is_empty():
 		SaveManager.citations += 1
 
@@ -173,18 +208,24 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 		await citation_popup.visibility_changed
 
 	is_submitting = false
-	_finish_story_applicant()
+	_finish_story_applicant(practice)
 
 
-func _finish_story_applicant() -> void:
-	day_one_guide.finish()
+func _finish_story_applicant(completed_practice := false) -> void:
 	current_case = {}
 	current_citizen = {}
 	is_transitioning = false
+	if completed_practice and not day_one_guide.rejection_practice:
+		speaker_button.disabled = false
+		day_one_guide.begin_rejection_practice()
+		return
+	day_one_guide.finish()
 	if shift_closing:
 		_complete_shift()
 	else:
 		speaker_button.disabled = false
+		if completed_practice:
+			day_one_guide.show_shift_start_message()
 
 
 func _process(_delta: float) -> void:
@@ -220,7 +261,7 @@ func _complete_shift() -> void:
 	document_desk.clear_packet()
 	day_summary.publish(
 		SaveManager.current_day, applications_processed,
-		SaveManager.citations - starting_citations, elena_decision
+		SaveManager.citations - starting_citations, featured_decision, SaveManager.citations
 	)
 	_save_completed_day()
 
@@ -253,12 +294,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed \
 		and not event.echo:
 
-		if event.keycode == KEY_F8 and OS.is_debug_build() and day_one_guide.active and not is_transitioning:
+		if event.keycode == KEY_F8 and OS.is_debug_build() and day_one_guide.active:
 			get_viewport().set_input_as_handled()
-			if current_case.is_empty():
-				day_one_guide.finish()
-			else:
-				dismiss_story_applicant()
+			_skip_tutorial()
 		elif event.keycode == KEY_R:
 			if GameManager.is_arcade_mode():
 				next_citizen()
@@ -325,7 +363,11 @@ func spawn_citizen() -> void:
 
 	is_transitioning = true
 
-	var generated_citizen: Dictionary = TUTORIAL_APPEARANCE if day_one_guide.active else citizen_generator.generate()
+	var generated_citizen: Dictionary
+	if day_one_guide.active:
+		generated_citizen = REJECTION_PRACTICE_APPEARANCE if day_one_guide.rejection_practice else TUTORIAL_APPEARANCE
+	else:
+		generated_citizen = citizen_generator.generate()
 
 	if generated_citizen.is_empty():
 		push_error("Failed to generate citizen. Check asset paths.")
@@ -335,11 +377,11 @@ func spawn_citizen() -> void:
 	current_citizen = generated_citizen
 	if GameManager.is_story_mode():
 		if day_one_guide.active:
-			current_case = MedicalAssistanceCase.tutorial_case(shift_date)
-		elif _should_offer_educational_assistance():
-			current_case = EducationalAssistanceCase.generate(current_citizen["gender"], case_rng, shift_date)
+			current_case = MedicalAssistanceCase.tutorial_case(shift_date, day_one_guide.rejection_practice)
 		else:
-			current_case = MedicalAssistanceCase.generate(current_citizen["gender"], case_rng, shift_date)
+			current_case = StoryServices.generate(
+				SaveManager.current_day, applicants_called == 0, current_citizen["gender"], case_rng, shift_date
+			)
 		MunicipalRecordGenerator.attach(current_case, current_citizen, citizen_generator, case_rng)
 		applicants_called += 1
 
@@ -352,14 +394,6 @@ func spawn_citizen() -> void:
 		day_one_guide.on_applicant_arrived()
 
 	is_transitioning = false
-
-
-func _should_offer_educational_assistance() -> bool:
-	if SaveManager.current_day == 1:
-		return false
-	if SaveManager.current_day == 2 and applicants_called == 0:
-		return true
-	return case_rng.randf() < 0.5
 
 
 func next_citizen() -> void:

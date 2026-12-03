@@ -1,9 +1,21 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/documents/desk_reference_tools.gd" id="1"]
+[ext_resource type="FontFile" path="res://fonts/AchielloRough-Regular.otf" id="2_achiello"]
+
+[sub_resource type="Theme" id="Theme_rulebook"]
+default_font = ExtResource("2_achiello")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_book"]
-bg_color = Color(0.94, 0.88, 0.75, 1)
+bg_color = Color(0.96, 0.91, 0.80, 1)
+border_width_left = 25
+border_width_top = 8
+border_width_right = 12
+border_width_bottom = 12
+border_color = Color(0.35, 0.13, 0.11, 1)
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 14
+shadow_offset = Vector2(0, 8)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_left = 12
@@ -56,7 +68,7 @@ offset_top = 25.0
 offset_right = 418.0
 offset_bottom = 62.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Municipal Records"
 horizontal_alignment = 1
 
@@ -64,9 +76,9 @@ horizontal_alignment = 1
 offset_left = 24.0
 offset_top = 73.0
 offset_right = 418.0
-offset_bottom = 132.0
+offset_bottom = 140.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 29
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
@@ -74,9 +86,9 @@ autowrap_mode = 2
 [node name="Photo" type="Control" parent="Monitor"]
 visible = false
 offset_left = 143.0
-offset_top = 133.0
+offset_top = 145.0
 offset_right = 299.0
-offset_bottom = 289.0
+offset_bottom = 301.0
 mouse_filter = 2
 
 [node name="LookupTimer" type="Timer" parent="."]
@@ -87,6 +99,7 @@ layer = 2
 
 [node name="RulebookOverlay" type="Control" parent="ReferenceOverlay"]
 visible = false
+theme = SubResource("Theme_rulebook")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -107,16 +120,16 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Book" type="PanelContainer" parent="ReferenceOverlay/RulebookOverlay/Center"]
-custom_minimum_size = Vector2(1260, 760)
+custom_minimum_size = Vector2(1100, 790)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_book")
 
 [node name="Margin" type="MarginContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book"]
 layout_mode = 2
-theme_override_constants/margin_left = 44
-theme_override_constants/margin_top = 36
-theme_override_constants/margin_right = 44
-theme_override_constants/margin_bottom = 36
+theme_override_constants/margin_left = 46
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 46
+theme_override_constants/margin_bottom = 32
 
 [node name="Contents" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin"]
 layout_mode = 2
@@ -125,43 +138,67 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 46
 text = "MASA Rulebook"
 
-[node name="SectionTabs" type="HFlowContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+[node name="Bookmarks" type="HFlowContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 layout_mode = 2
 theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="SelectionPrompt" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
-theme_override_font_sizes/font_size = 23
-text = "Select violated rules in any available section. Selected: 0"
-autowrap_mode = 2
+theme_override_font_sizes/font_size = 27
 
 [node name="RuleScroll" type="ScrollContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
-custom_minimum_size = Vector2(0, 360)
+custom_minimum_size = Vector2(0, 280)
 layout_mode = 2
 size_flags_vertical = 3
+follow_focus = true
 horizontal_scroll_mode = 0
-mouse_force_pass_scroll_events = false
 
 [node name="Rules" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/RuleScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
+[node name="PageDivider" type="HSeparator" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+
+[node name="Navigation" type="HBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Previous" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "‹ Previous"
+
+[node name="PageNumber" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.34, 0.21, 0.13, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Next" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation"]
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Next ›"
+
 [node name="ConfirmRejection" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 visible = false
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = "Confirm rejection"
 
 [node name="Close" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = "Close"
