@@ -300,7 +300,7 @@ func _go_to(next_step: int) -> void:
 			reference_tools.required_reading_page = "Medical Assistance"
 			_prompt("Click the red rulebook to check what Medical Assistance requires.", reference_tools.rulebook_button, Rect2())
 		Step.READ_BOOK:
-			_prompt("Turn to the Medical Assistance page, then click Close.", _rulebook_panel(), Rect2())
+			_prompt("Open Medical Assistance with the Medical bookmark or Next, then click Close.", _rulebook_panel(), Rect2())
 		Step.SELECT_FORM:
 			var form: Control = desk.get_paper(DOCUMENTS[0])
 			_prompt("Click the Application Form once to select it.", form, Rect2())

@@ -25,7 +25,9 @@ The available paper documents are Application Form, Government ID, Medical Certi
 
 Normal lookup takes one second. Occasional slow lookups take 1.1–3 seconds. A failed lookup or simulated crash can be retried with the same records. Closing the panel leaves a pending lookup running. Practice cases each have one matching profile and no technical anomalies. The initial anomaly rates are 8% slow, 2% failed lookup, and 2% simulated crash.
 
-The MASA Rulebook covers all services. Its first page lists general rules for citizenship, identity, and document condition. Each service has its own page. When rejecting, the book opens to the active service and preserves selected reasons when switching to the general page. Any tear or stain makes a document invalid.
+The MASA Rulebook opens to general rules for citizenship, identity, ID expiry, and document condition. All four services have their own pages. Use the bookmarks or Previous and Next to turn pages, and scroll within a page to read longer sections. The general page explains how to compare similar profiles, retry PC errors, and interpret informational record fields. Any tear or stain makes a document invalid.
+
+When rejecting, the book opens to the current service and offers the service and general pages. Rules show their full descriptions alongside short reason labels. The book keeps selections across both pages, displays the selected count, and requires at least one reason to confirm. The tutorial asks the player to visit Medical Assistance using either navigation method before closing the book.
 
 ### Applicant encounter
 

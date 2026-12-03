@@ -10,11 +10,36 @@ const MunicipalRecords = preload("res://scenes/documents/municipal_records.gd")
 const MunicipalRules = preload("res://systems/municipal_rules.gd")
 const StoryServices = preload("res://systems/story_services.gd")
 const GENERAL_SECTION := "All applications"
+const BOOKMARK_TITLES := {
+	GENERAL_SECTION: "General Rules",
+	"Medical Assistance": "Medical",
+	"Educational Assistance": "Education",
+}
+const REASON_CAPTIONS := {
+	"municipal_record": "Missing municipal registration",
+	"identity_match": "Identity does not match",
+	"paper_condition": "Damaged or stained document",
+	"id_expiry": "Expired government ID",
+	"required_packet": "Missing required documents",
+	"certificate_signature": "Unsigned medical certificate",
+	"educational_packet": "Missing required documents",
+	"student_name": "Student name mismatch",
+	"school_signature": "Missing registrar signature",
+	"business_packet": "Missing required documents",
+	"permit_owner": "Permit owner mismatch",
+	"permit_business": "Business name or type mismatch",
+	"permit_signature": "Missing mayor’s signature",
+	"permit_expiry": "Expired business permit",
+	"clearance_packet": "Missing required documents",
+	"clearance_purpose": "Missing clearance purpose",
+}
 
 @onready var rulebook_overlay: Control = $ReferenceOverlay/RulebookOverlay
 @onready var rulebook_button: Button = $Rulebook
 @onready var close_rulebook_button: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Close
-@onready var rules: VBoxContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Rules
+@onready var bookmarks: HFlowContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Bookmarks
+@onready var rule_scroll: ScrollContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/RuleScroll
+@onready var rules: VBoxContainer = rule_scroll.get_node("Rules")
 @onready var selection_prompt: Label = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/SelectionPrompt
 @onready var rejection_button: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/ConfirmRejection
 @onready var previous_page: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/Previous
@@ -30,8 +55,8 @@ var appearance: Dictionary = {}
 var selecting_reasons := false
 var reason_checks: Dictionary[String, CheckBox] = {}
 var reason_pages: Dictionary[String, String] = {}
-var rule_labels: Array[Label] = []
 var rule_sections: Dictionary[String, VBoxContainer] = {}
+var bookmark_buttons: Dictionary[String, Button] = {}
 var page_titles: Array[String] = []
 var page_index := 0
 var allow_rulebook_open := true
@@ -136,19 +161,20 @@ func open_for_rejection() -> void:
 
 func _show_rulebook(select_reasons: bool) -> void:
 	selecting_reasons = select_reasons
-	for label in rule_labels:
-		label.visible = not select_reasons
 	for check in reason_checks.values():
 		check.set_pressed_no_signal(false)
 		check.visible = select_reasons
 	page_titles.clear()
+	var service: String = applicant.get("service", "")
 	for section_title in rule_sections:
-		if not select_reasons or section_title == GENERAL_SECTION or section_title == applicant.get("service", ""):
+		var available := not select_reasons or section_title == GENERAL_SECTION or section_title == service
+		bookmark_buttons[section_title].visible = available
+		if available:
 			page_titles.append(section_title)
 	page_index = page_titles.size() - 1 if select_reasons else 0
 	_show_page()
 	rejection_button.visible = select_reasons
-	rejection_button.disabled = true
+	_update_confirmation(false)
 	selection_prompt.visible = select_reasons
 	close_rulebook_button.text = "Back to application" if select_reasons else "Close"
 	rulebook_overlay.show()
@@ -163,11 +189,23 @@ func _turn_page(direction: int) -> void:
 	_show_page()
 
 
+func _open_bookmark(title: String) -> void:
+	var index := page_titles.find(title)
+	if index == -1:
+		return
+	page_index = index
+	_show_page()
+
+
 func _show_page() -> void:
-	if page_titles[page_index] == required_reading_page:
+	var active_title := page_titles[page_index]
+	if active_title == required_reading_page:
 		required_reading_page = ""
 	for title in rule_sections:
-		rule_sections[title].visible = title == page_titles[page_index]
+		var is_active := title == active_title
+		rule_sections[title].visible = is_active
+		bookmark_buttons[title].set_pressed_no_signal(is_active)
+	rule_scroll.set_deferred("scroll_vertical", 0)
 	page_number.text = "Page %d of %d" % [page_index + 1, page_titles.size()]
 	previous_page.disabled = page_index == 0
 	next_page.disabled = page_index == page_titles.size() - 1
@@ -188,29 +226,33 @@ func _build_rules() -> void:
 
 
 func _add_rule_section(title: String, descriptions: Dictionary) -> void:
+	var bookmark := Button.new()
+	bookmark.text = BOOKMARK_TITLES.get(title, title)
+	bookmark.tooltip_text = title if title != GENERAL_SECTION else "General Rules"
+	bookmark.toggle_mode = true
+	bookmark.custom_minimum_size.y = 40
+	bookmark.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	bookmark.add_theme_font_size_override("font_size", 25)
+	bookmarks.add_child(bookmark)
+	bookmark_buttons[title] = bookmark
+	bookmark.pressed.connect(_open_bookmark.bind(title))
+
 	var section := VBoxContainer.new()
 	section.add_theme_constant_override("separation", 17)
 	rules.add_child(section)
 	rule_sections[title] = section
 
-	var heading := Label.new()
-	heading.text = title
-	heading.add_theme_font_size_override("font_size", 38)
-	heading.add_theme_color_override("font_color", Color("#382819"))
-	section.add_child(heading)
+	section.add_child(_book_label(title, 38))
 
 	for rule_id: String in descriptions:
-		var description: String = descriptions[rule_id]
-		var label := Label.new()
-		label.text = description
-		label.add_theme_font_size_override("font_size", 29)
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_color_override("font_color", Color("#382819"))
-		section.add_child(label)
-		rule_labels.append(label)
+		var entry := VBoxContainer.new()
+		entry.add_theme_constant_override("separation", 4)
+		section.add_child(entry)
+		entry.add_child(_book_label(descriptions[rule_id], 29))
 
 		var check := CheckBox.new()
-		check.text = description
+		check.text = REASON_CAPTIONS.get(rule_id, rule_id.replace("_", " ").capitalize())
+		check.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		check.add_theme_font_size_override("font_size", 29)
 		check.add_theme_color_override("font_color", Color("#382819"))
 		check.add_theme_color_override("font_hover_color", Color("#5f3519"))
@@ -221,15 +263,32 @@ func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 		check.add_theme_color_override("icon_pressed_color", Color("#5f3519"))
 		check.add_theme_color_override("icon_hover_color", Color("#5f3519"))
 		check.add_theme_color_override("icon_hover_pressed_color", Color("#5f3519"))
-		section.add_child(check)
+		entry.add_child(check)
 		check.hide()
 		check.toggled.connect(_update_confirmation)
 		reason_checks[rule_id] = check
 		reason_pages[rule_id] = title
 
+	if title == GENERAL_SECTION:
+		section.add_child(HSeparator.new())
+		section.add_child(_book_label("Using Municipal Records", 33))
+		section.add_child(_book_label("Open similar-name profiles and compare the name, photo and birth date. Check the registered address for context. If the PC fails, retry the lookup before deciding whether a registration is missing.", 29))
+		section.add_child(_book_label("Warrants, tax status, voter status and recorded violations are informational unless a service rule explicitly uses them.", 29))
+
+
+func _book_label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", Color("#382819"))
+	return label
+
 
 func _update_confirmation(_checked: bool) -> void:
-	rejection_button.disabled = _selected_reasons().is_empty()
+	var count := _selected_reasons().size()
+	rejection_button.disabled = count == 0
+	selection_prompt.text = "Select at least one violated rule. Selected: %d" % count
 
 
 func _confirm_rejection() -> void:
