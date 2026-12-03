@@ -22,13 +22,17 @@ const BOOKMARK_TITLES := {
 const REASON_CAPTIONS := {
 	"municipal_record": "Missing municipal registration",
 	"identity_match": "Identity does not match",
+	"form_identity": "Application Form identity mismatch",
 	"paper_condition": "Damaged or stained document",
 	"id_expiry": "Expired government ID",
 	"required_packet": "Missing required documents",
 	"certificate_signature": "Unsigned medical certificate",
+	"medical_identity": "Patient identity mismatch",
+	"medical_amount": "Invalid medical assistance amount",
 	"educational_packet": "Missing required documents",
 	"student_name": "Student name mismatch",
 	"school_signature": "Missing registrar signature",
+	"education_amount": "Invalid tuition assistance amount",
 	"business_packet": "Missing required documents",
 	"permit_owner": "Permit owner mismatch",
 	"permit_business": "Business name or type mismatch",
@@ -288,7 +292,7 @@ func _add_rule_section(title: String, descriptions: Dictionary, required_documen
 	if title == GENERAL_SECTION:
 		section.add_child(HSeparator.new())
 		section.add_child(_book_heading("Using Municipal Records", 33))
-		_add_book_bullet(section, "Open similar-name profiles and compare the name, photo and birth date. Check the registered address for context.")
+		_add_book_bullet(section, "Find the profile with the same Citizen ID as the Government ID. Then compare name, photo and birth date. The address is supporting context.")
 		_add_book_bullet(section, "If the PC fails, retry the lookup before deciding whether a registration is missing.")
 		section.add_child(_book_label("Warrants, tax status, voter status and recorded violations are informational unless a service rule explicitly uses them.", 29))
 

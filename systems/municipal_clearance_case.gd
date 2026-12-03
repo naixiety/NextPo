@@ -17,8 +17,6 @@ static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int
 		applicant["municipal_record_name"] = applicant["applicant_name"]
 		applicant["id_expiry"] = shift_date
 		purpose = "Employment"
-	elif rng.randi_range(0, 4) == 0:
-		purpose = ""
 	applicant.merge({
 		"service": SERVICE,
 		"required_documents": REQUIRED_DOCUMENTS.duplicate(),

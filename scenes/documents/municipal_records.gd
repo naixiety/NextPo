@@ -139,6 +139,7 @@ func _open_profile(index: int) -> void:
 	fields.add_theme_constant_override("separation", 6)
 	row.add_child(fields)
 	for field in [
+		["Citizen ID", "citizen_id"],
 		["Full name", "name"], ["Date of birth", "birth_date"], ["Age", "age"],
 		["Registered address", "address"], ["Civil status", "civil_status"],
 		["Violations", "violations"], ["Outstanding warrants", "warrants"],

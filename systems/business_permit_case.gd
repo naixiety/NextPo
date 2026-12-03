@@ -42,16 +42,6 @@ static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int
 		"permit_signed": true,
 		"featured_story": featured,
 	})
-	if not featured:
-		match rng.randi_range(0, 7):
-			0:
-				applicant["permit_signed"] = false
-			1:
-				applicant["permit_owner"] = "C. Bautista"
-			2:
-				applicant["permit_business_name"] = "San Ignacio General Store"
-			3:
-				applicant["permit_expiry"] = StoryCalendar.add_days(shift_date, -1)
 	return applicant
 
 

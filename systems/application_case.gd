@@ -20,19 +20,10 @@ static func generate_applicant(
 	var initial: String = MIDDLE_INITIALS[rng.randi_range(0, MIDDLE_INITIALS.size() - 1)]
 	var applicant_name := "%s %s %s" % [given_names[given_name_index], initial, family_name]
 	var record_name := applicant_name
-	var record_roll := rng.randf()
-	if record_roll < 0.04:
-		record_name = ""
-	elif record_roll < 0.10:
-		var registered_name: String = given_names[(given_name_index + 1) % given_names.size()]
-		record_name = "%s %s %s" % [registered_name, initial, family_name]
-
+	# An ID expiring today is still valid. Actual defects are assigned by ApplicationEvidence.
 	var id_expiry := Time.get_unix_time_from_datetime_string("2029-01-15")
-	match rng.randi_range(0, 5):
-		0:
-			id_expiry = StoryCalendar.add_days(shift_date, -1)
-		1:
-			id_expiry = shift_date
+	if rng.randi_range(0, 5) == 0:
+		id_expiry = shift_date
 
 	return {
 		"applicant_name": applicant_name,
@@ -45,6 +36,27 @@ static func generate_applicant(
 	}
 
 
+# Document overrides are stored once per encounter and used by both rendering and validation.
+static func document_field(applicant: Dictionary, document_id: String, field: String):
+	var overrides: Dictionary = applicant.get("document_fields", {})
+	var fields: Dictionary = overrides.get(document_id, {})
+	return fields.get(field, applicant.get(field))
+
+
+static func identity_matches_id(applicant: Dictionary, document_id: String) -> bool:
+	for field in ["applicant_name", "birth_date"]:
+		if document_field(applicant, document_id, field) != document_field(applicant, "government_id", field):
+			return false
+	return true
+
+
+static func registered_profile(applicant: Dictionary) -> Dictionary:
+	for profile: Dictionary in applicant.get("municipal_profiles", []):
+		if profile.get("citizen_id") == applicant.get("id_number"):
+			return profile
+	return {}
+
+
 static func shared_violations(
 	applicant: Dictionary, shift_date: int, required_documents: Array, packet_rule: String
 ) -> Array[String]:
@@ -55,13 +67,23 @@ static func shared_violations(
 			violations.append(packet_rule)
 			break
 
-	if documents.has("government_id") and applicant["id_expiry"] < shift_date:
-		violations.append("id_expiry")
-	var record_name: String = applicant["municipal_record_name"]
-	if record_name.is_empty():
-		violations.append("municipal_record")
-	elif record_name != applicant["applicant_name"]:
-		violations.append("identity_match")
+	if documents.has("government_id"):
+		if applicant["id_expiry"] < shift_date:
+			violations.append("id_expiry")
+		var profile := registered_profile(applicant)
+		if profile.is_empty():
+			violations.append("municipal_record")
+		else:
+			var mismatch: bool = profile["name"] != document_field(applicant, "government_id", "applicant_name") or profile["birth_date"] != document_field(applicant, "government_id", "birth_date")
+			var id_appearance: Dictionary = applicant.get("id_appearance", {})
+			var record_appearance: Dictionary = profile.get("appearance", {})
+			for layer in ["body", "hair", "clothes"]:
+				if id_appearance.get(layer) != record_appearance.get(layer):
+					mismatch = true
+			if mismatch:
+				violations.append("identity_match")
+		if documents.has("application_form") and not identity_matches_id(applicant, "application_form"):
+			violations.append("form_identity")
 	return violations
 
 

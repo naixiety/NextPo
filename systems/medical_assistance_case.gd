@@ -12,14 +12,14 @@ const REQUIRED_DOCUMENTS := [
 const RULES := {
 	"required_packet": "Required: Application Form, Government ID, Medical Certificate, and Hospital Bill.",
 	"certificate_signature": "The Medical Certificate must be signed.",
+	"medical_identity": "Patient name and date of birth on the Medical Certificate and Hospital Bill must match the Government ID.",
+	"medical_amount": "The requested amount must be positive and must not exceed the unpaid Hospital Bill balance.",
 }
 
-# Prototype cases keep the first playtest's rejection reasons easy to identify.
-const DEFECT_PATTERNS := [[], ["missing_signature"], ["tear"], ["stain"], ["missing_signature", "tear"]]
 
 static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int) -> Dictionary:
 	var applicant := ApplicationCase.generate_applicant(gender, rng, shift_date, Vector2i(1960, 2002))
-	var defects: Array = DEFECT_PATTERNS[rng.randi_range(0, DEFECT_PATTERNS.size() - 1)]
+	var defects: Array = []
 	var bill_total := rng.randi_range(25, 90) * 500
 	var amount_paid := rng.randi_range(0, 10) * 500
 
@@ -72,10 +72,20 @@ static func tutorial_case(shift_date: int, rejection_practice := false) -> Dicti
 
 static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[String]:
 	var violations := ApplicationCase.shared_violations(applicant, shift_date, REQUIRED_DOCUMENTS, "required_packet")
-	if applicant["required_documents"].has("medical_certificate"):
+	var documents: Array = applicant["required_documents"]
+	if documents.has("medical_certificate"):
 		var defects: Array = applicant["medical_certificate_defects"]
 		if defects.has("tear") or defects.has("stain"):
 			violations.append("paper_condition")
 		if defects.has("missing_signature"):
 			violations.append("certificate_signature")
+	if documents.has("government_id"):
+		for document_id in ["medical_certificate", "hospital_bill"]:
+			if documents.has(document_id) and not ApplicationCase.identity_matches_id(applicant, document_id):
+				violations.append("medical_identity")
+				break
+	if documents.has("application_form") and documents.has("hospital_bill"):
+		var balance: int = applicant["bill_total"] - applicant["amount_paid"]
+		if applicant["amount_requested"] <= 0 or applicant["amount_requested"] > balance:
+			violations.append("medical_amount")
 	return violations

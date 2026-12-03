@@ -9,6 +9,7 @@ const UNSIGNED_PERMIT = preload("res://assets/documents/base/buspermit_nosign.pn
 const TEAR = preload("res://assets/documents/defects/paper_tear_1.png")
 const STAIN = preload("res://assets/documents/defects/stain_1.png")
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
+const ApplicationCase = preload("res://systems/application_case.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
 const APPROVED_STAMP = preload("res://assets/documents/stamps/green_approved.png")
 const REJECTED_STAMP = preload("res://assets/documents/stamps/red_rejected.png")
@@ -52,8 +53,8 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 	close()
 	current_document_id = document_id
 	paper.texture = base_art
-	var name_text: String = applicant["applicant_name"]
-	var birth_date: String = applicant["birth_date"]
+	var name_text: String = ApplicationCase.document_field(applicant, document_id, "applicant_name")
+	var birth_date: String = ApplicationCase.document_field(applicant, document_id, "birth_date")
 
 	match document_id:
 		"application_form":
@@ -99,7 +100,7 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(StoryCalendar.format_date(applicant["hospital_date"]), 468, 732)
 			_write(_pesos(applicant["bill_total"]), 468, 1033)
 			_write(_pesos(applicant["amount_paid"]), 468, 1105)
-			_write(_pesos(applicant["amount_requested"]), 610, 1236)
+			_write(_pesos(applicant["bill_total"] - applicant["amount_paid"]), 610, 1236)
 		"school_certification":
 			_write(applicant["student_name"], 430, 792)
 			_write(applicant["student_number"], 430, 850)
@@ -108,7 +109,7 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(StoryCalendar.format_date(applicant["assessment_date"]), 450, 1205)
 			_write(_pesos(applicant["tuition"]), 450, 1263)
 			_write(_pesos(applicant["amount_paid"]), 450, 1323)
-			_write(_pesos(applicant["amount_requested"]), 590, 1442)
+			_write(_pesos(applicant["tuition"] - applicant["amount_paid"]), 590, 1442)
 			_write_registrar_signature(applicant["school_certification_signed"])
 		"business_permit":
 			if not applicant["permit_signed"]:

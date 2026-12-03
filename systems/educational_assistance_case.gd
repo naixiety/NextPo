@@ -9,6 +9,7 @@ const RULES := {
 	"educational_packet": "Required: Application Form, Government ID, and School Certification.",
 	"student_name": "The student name on the School Certification must match the applicant’s ID.",
 	"school_signature": "The School Certification must be signed by the registrar.",
+	"education_amount": "The requested amount must be positive and must not exceed the unpaid tuition balance on the School Certification.",
 }
 const PROGRAMS := ["BS Information Technology", "BS Education", "BS Business Administration"]
 
@@ -17,11 +18,6 @@ static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int
 	var applicant := ApplicationCase.generate_applicant(gender, rng, shift_date, Vector2i(2003, 2007))
 	var student_name: String = applicant["applicant_name"]
 	var signed := true
-	match rng.randi_range(0, 4):
-		0:
-			student_name = "Nico Bautista" if gender == "male" else "Carmina Bautista"
-		1:
-			signed = false
 	var tuition := rng.randi_range(10, 30) * 500
 	var amount_paid := rng.randi_range(1, 8) * 500
 
@@ -45,8 +41,12 @@ static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int
 static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[String]:
 	var violations := ApplicationCase.shared_violations(applicant, shift_date, REQUIRED_DOCUMENTS, "educational_packet")
 	if applicant["required_documents"].has("school_certification"):
-		if applicant["student_name"] != applicant["applicant_name"]:
+		if applicant["student_name"] != ApplicationCase.document_field(applicant, "government_id", "applicant_name"):
 			violations.append("student_name")
 		if not applicant["school_certification_signed"]:
 			violations.append("school_signature")
+		if applicant["required_documents"].has("application_form"):
+			var balance: int = applicant["tuition"] - applicant["amount_paid"]
+			if applicant["amount_requested"] <= 0 or applicant["amount_requested"] > balance:
+				violations.append("education_amount")
 	return violations

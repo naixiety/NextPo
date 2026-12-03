@@ -27,6 +27,8 @@ Normal lookup takes one second. Occasional slow lookups take 1.1–3 seconds. A 
 
 The MASA Rulebook opens to general rules for citizenship, identity, ID expiry, and document condition. All four services have their own pages. Bold headings and bulleted lists distinguish required papers, application checks, and Municipal Records guidance. Use the bookmarks or Previous and Next to turn pages, and scroll within a page to read longer sections. The general page explains how to compare similar profiles, retry PC errors, and interpret informational record fields. Any tear or stain makes a document invalid.
 
+The Citizen ID is visible in both Municipal Records and Government ID. Compare records by ID, then name, birthday and photo. Application Form and medical patient identity can differ independently from the ID. The requested medical or educational assistance must be positive and no greater than the independently displayed unpaid balance. Missing supporting papers are possible; the Application Form and Government ID remain present so a decision is always possible. Randomized Story cases start valid and receive a bounded discrepancy budget: valid / one / two violations are 75/25/0, 65/30/5, 60/30/10, 55/30/15, and 50/30/20 percent on Days 1–5. These are starting playtest values. The tutorial and featured applicants retain their authored outcomes. Technical PC anomalies remain independent and are not violations.
+
 When rejecting, the book opens to the current service and offers the service and general pages. Rules show their full descriptions alongside short reason labels. The book keeps selections across both pages, displays the selected count, and requires at least one reason to confirm. The tutorial asks the player to visit Medical Assistance using either navigation method before closing the book.
 
 ### Applicant encounter
@@ -58,7 +60,7 @@ The illustrated red rulebook opens from the left side of the desk. Draggable pap
 
 In the Application Form close-up, drag and release the form far enough toward the green left side to approve or the red right side to open the rejection rulebook. Releasing near the center returns the form to its starting position. After choosing at least one violated rule, click Confirm rejection.
 
-A rejection is justified when at least one selected rule applies and every selected rule applies. An incorrect outcome or unsupported reason gives one citation per application. The stamp reflects the player's choice. A rejection line explains the selected rules. Citizens can accept a justified rejection with concern or embarrassment, and challenge an unsupported reason. Approval can receive a grateful reply even when it incurs a citation.
+A rejection is justified when at least one selected rule applies and every selected rule applies. An incorrect outcome or unsupported reason gives one citation per application. The citation now explains the actual violated rules and their document evidence; unsupported rejection reasons are identified separately. The stamp reflects the player's choice. A rejection line explains the selected rules. Citizens can accept a justified rejection with concern or embarrassment, and challenge an unsupported reason. Approval can receive a grateful reply even when it incurs a citation. Drag-and-drop remains unchanged.
 
 After the working day, a newspaper scene shows consequences for selected applicants based on the player's decisions.
 

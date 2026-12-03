@@ -1,5 +1,6 @@
 extends RefCounted
 
+const ApplicationEvidence = preload("res://systems/application_evidence.gd")
 const SERVICES := [
 	preload("res://systems/medical_assistance_case.gd"),
 	preload("res://systems/educational_assistance_case.gd"),
@@ -34,4 +35,6 @@ static func generate(day: int, first_call: bool, gender: String, rng: RandomNumb
 	var service := for_call(day, first_call, rng)
 	if first_call and day in [3, 4]:
 		return service.generate(gender, rng, shift_date, true)
-	return service.generate(gender, rng, shift_date)
+	var applicant: Dictionary = service.generate(gender, rng, shift_date)
+	ApplicationEvidence.assign(applicant, day, shift_date, rng)
+	return applicant

@@ -7,6 +7,8 @@ const MIDDLE_INITIALS := ["A.", "B.", "C.", "M.", "R.", "S."]
 
 static func attach(applicant: Dictionary, appearance: Dictionary, generator, rng: RandomNumberGenerator) -> void:
 	var records: Array[Dictionary] = []
+	applicant["id_appearance"] = appearance.duplicate()
+	var used_ids := [applicant["id_number"]]
 	var registered_name: String = applicant["municipal_record_name"]
 	var tutorial: bool = applicant.get("is_tutorial", false)
 	var count := 1 if tutorial else rng.randi_range(1, 4)
@@ -14,7 +16,8 @@ static func attach(applicant: Dictionary, appearance: Dictionary, generator, rng
 		count = 0
 
 	if not registered_name.is_empty():
-		var profile := _profile(registered_name, applicant["birth_date"], applicant["address"], appearance, applicant["application_date"], rng)
+		var birthday: String = applicant.get("record_birth_date", applicant["birth_date"])
+		var profile := _profile(registered_name, birthday, applicant["address"], appearance, applicant["application_date"], rng)
 		profile["citizen_id"] = applicant["id_number"]
 		if tutorial:
 			profile["civil_status"] = "Single"
@@ -35,8 +38,12 @@ static func attach(applicant: Dictionary, appearance: Dictionary, generator, rng
 		var decoy_name := _similar_name(applicant["applicant_name"], rng)
 		var address := "Brgy. %s, San Ignacio" % BARANGAYS[rng.randi_range(0, BARANGAYS.size() - 1)]
 		var profile := _profile(decoy_name, birthday, address, decoy_appearance, applicant["application_date"], rng)
-		# Ensure record IDs cannot collide with the applicant or other decoys.
-		profile["citizen_id"] = "MR-%s-%d" % [applicant["id_number"], records.size() + 1]
+		# Decoys use the same format, without collisions or an obvious answer cue.
+		var citizen_id := "SI-%06d" % rng.randi_range(1, 999999)
+		while used_ids.has(citizen_id):
+			citizen_id = "SI-%06d" % rng.randi_range(1, 999999)
+		used_ids.append(citizen_id)
+		profile["citizen_id"] = citizen_id
 		records.append(profile)
 
 	# Seeded shuffle: never reveal which result is the applicant.

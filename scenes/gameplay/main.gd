@@ -14,6 +14,7 @@ const CLOSING_HOUR := 17
 
 const CITIZEN_INTERVAL = 0.2
 const ApplicationCase = preload("res://systems/application_case.gd")
+const ApplicationEvidence = preload("res://systems/application_evidence.gd")
 const MunicipalRecordGenerator = preload("res://systems/municipal_record_generator.gd")
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const StoryServices = preload("res://systems/story_services.gd")
@@ -203,6 +204,10 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 	var service := StoryServices.for_name(current_case["service"])
 	var violations: Array[String] = service.violated_rules(current_case, shift_date)
 	var error := ApplicationCase.decision_error(violations, approved, reasons)
+	if OS.is_debug_build():
+		print("[Evidence] %s %s | approved=%s | actual=%s | selected=%s" % [current_case["application_number"], current_case["service"], approved, violations, reasons])
+	if not error.is_empty():
+		error += "\n\n" + ApplicationEvidence.feedback(current_case, shift_date, service, violations, approved, reasons)
 	var practice: bool = current_case.get("is_tutorial", false)
 	if practice and not error.is_empty():
 		day_one_guide.show_practice_feedback()
