@@ -25,11 +25,11 @@ var pages = [
 	},
 	{
 		"title": "CONTROLS",
-		"content": "LEFT CLICK\nInteract with documents and buttons.\n\nMOUSE SCROLL\nSwitch between the applicant and your desk.\n\nCLICK AND HOLD\nConfirm important actions."
+		"content": "CLICK\nSelect a desk paper. Click it again to inspect it. Click outside to close.\n\nMOUSE SCROLL\nSwitch between the window and desk.\n\nDRAG THE APPLICATION FORM\nRelease left to approve or right to select a rejection reason."
 	},
 	{
 		"title": "REMINDERS",
-		"content": "Incorrect decisions may result in citations, and your choices can affect public trust.\n\nStory Mode saves automatically after each completed day. Exiting mid-day restarts that day."
+		"content": "Incorrect decisions may result in citations, and your choices can affect public trust.\n\nUse Pause in the upper right to resume or quit to the main menu.\n\nStory Mode saves automatically after each completed day. Exiting mid-day restarts that day."
 	}
 ]
 

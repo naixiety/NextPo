@@ -3,15 +3,20 @@ extends Node2D
 
 # CAMERA SETTINGS
 
-const CITIZEN_VIEW = Vector2(960, 540)
+const CITIZEN_VIEW = Vector2(960, 580)
 const DESK_VIEW = Vector2(960, 1620)
 const CAMERA_DURATION = 0.45
 const MAIN_MENU := "res://scenes/menus/main_menu.tscn"
+const OPENING_HOUR := 8
+const CLOSING_HOUR := 17
 
 # CITIZEN SETTINGS
 
 const CITIZEN_INTERVAL = 0.2
+const ApplicationCase = preload("res://systems/application_case.gd")
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
+const EducationalAssistanceCase = preload("res://systems/educational_assistance_case.gd")
+const StoryCalendar = preload("res://systems/story_calendar.gd")
 const HAPPY_EXPRESSION = preload("res://assets/characters/expressions/happy.PNG")
 const SAD_EXPRESSION = preload("res://assets/characters/expressions/sad.PNG")
 const TUTORIAL_APPEARANCE := {
@@ -33,8 +38,12 @@ const TUTORIAL_APPEARANCE := {
 @onready var citation_popup: AcceptDialog = $CitationPopup
 @onready var shift_timer: Timer = $ShiftTimer
 @onready var shift_clock: Label = %ShiftClock
+@onready var shift_date_label: Label = %ShiftDate
+@onready var closing_notice: Label = %ClosingNotice
 @onready var day_summary = %DaySummary
 @onready var day_one_guide = %DayOneGuide
+@onready var morning_memo = %MorningMemo
+@onready var pause_menu = $PauseMenu
 
 enum View { CITIZEN, DESK }
 
@@ -49,7 +58,9 @@ var case_rng := RandomNumberGenerator.new()
 var is_transitioning: bool = false
 var is_submitting := false
 var shift_closing := false
+var shift_date: int
 var applications_processed := 0
+var applicants_called := 0
 var starting_citations := 0
 var elena_decision := ""
 
@@ -69,27 +80,38 @@ func _ready() -> void:
 	day_summary.next_day_button.pressed.connect(_start_next_day)
 	day_summary.retry_save_button.pressed.connect(_save_completed_day)
 	day_summary.return_to_menu.pressed.connect(_return_to_menu)
+	pause_menu.quit_requested.connect(_return_to_menu)
+	morning_memo.window_opened.connect(_on_window_opened)
 	set_process(false)
 
 	if GameManager.is_arcade_mode():
 		await spawn_citizen()
 	else:
 		starting_citations = SaveManager.citations
+		shift_date = StoryCalendar.date_for_day(SaveManager.current_day)
+		shift_date_label.text = StoryCalendar.format_date(shift_date, true)
+		shift_date_label.show()
 		shift_clock.show()
 		_show_clock(shift_seconds)
-		if SaveManager.current_day == 1:
-			document_desk.close_up.document_opened.connect(day_one_guide.on_document_opened)
-			document_desk.reference_tools.rulebook_opened.connect(day_one_guide.on_rulebook_opened)
-			document_desk.reference_tools.record_ready.connect(day_one_guide.on_record_ready)
-			day_one_guide.begin()
+		morning_memo.present(SaveManager.current_day, shift_date_label.text)
+		speaker_button.disabled = morning_memo.visible
+
+
+func _on_window_opened() -> void:
+	speaker_button.disabled = false
+	if SaveManager.current_day == 1:
+		day_one_guide.begin(speaker_button, document_desk, StoryCalendar.format_date(shift_date))
 
 
 func _on_speaker_pressed() -> void:
-	if not GameManager.is_story_mode() or shift_closing or is_transitioning or not current_citizen.is_empty():
+	if not GameManager.is_story_mode() or morning_memo.visible or shift_closing or is_transitioning or not current_citizen.is_empty():
+		return
+	if not day_one_guide.can_call():
 		return
 
 	speaker_button.disabled = true
-	if shift_timer.is_stopped():
+	day_one_guide.on_call_started()
+	if shift_timer.is_stopped() and not day_one_guide.active:
 		shift_timer.start(shift_seconds)
 		set_process(true)
 	speaker_announcement.show()
@@ -119,7 +141,7 @@ func _reject_application(reasons: Array[String]) -> void:
 
 
 func _submit_application(approved: bool, reasons: Array[String]) -> void:
-	if not GameManager.is_story_mode() or is_transitioning or current_case.is_empty():
+	if not GameManager.is_story_mode() or is_transitioning or current_case.is_empty() or not day_one_guide.can_submit():
 		return
 
 	is_transitioning = true
@@ -128,18 +150,20 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 	if current_case.get("is_tutorial", false):
 		elena_decision = "approved" if approved else "rejected"
 		day_one_guide.finish()
-	var error := MedicalAssistanceCase.decision_error(current_case, approved, reasons)
+	var service = EducationalAssistanceCase if current_case["service"] == EducationalAssistanceCase.SERVICE else MedicalAssistanceCase
+	var violations: Array[String] = service.violated_rules(current_case, shift_date)
+	var error := ApplicationCase.decision_error(violations, approved, reasons)
 	if not error.is_empty():
 		SaveManager.citations += 1
 
 	document_desk.close_up.stamp_decision(approved)
-	await get_tree().create_timer(0.85).timeout
+	await get_tree().create_timer(0.85, false).timeout
 	document_desk.close_up.close()
 	switch_view(View.CITIZEN)
 	await document_desk.return_packet()
 
 	citizen.set_expression(HAPPY_EXPRESSION if approved else SAD_EXPRESSION)
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.65, false).timeout
 	await citizen.depart()
 
 	if not error.is_empty():
@@ -167,16 +191,22 @@ func _process(_delta: float) -> void:
 
 
 func _show_clock(seconds_left: float) -> void:
-	var seconds := ceili(seconds_left)
-	shift_clock.text = "Day %d  |  %d:%02d" % [SaveManager.current_day, floori(seconds / 60.0), seconds % 60]
+	var shift_progress := 1.0 - clampf(seconds_left / shift_seconds, 0.0, 1.0)
+	var hour := floori(lerpf(OPENING_HOUR, CLOSING_HOUR, shift_progress))
+	var display_hour := (hour + 11) % 12 + 1
+	var period := "AM" if hour < 12 else "PM"
+	var clock_text := "%d%s" % [display_hour, period]
+	if shift_clock.text != clock_text:
+		shift_clock.text = clock_text
 
 
 func _on_closing_time() -> void:
 	shift_closing = true
 	set_process(false)
+	_show_clock(0.0)
 	speaker_button.disabled = true
 	if is_transitioning or not current_citizen.is_empty():
-		shift_clock.text = "Closing time • Finish this applicant"
+		closing_notice.show()
 	else:
 		_complete_shift()
 
@@ -184,7 +214,8 @@ func _on_closing_time() -> void:
 func _complete_shift() -> void:
 	if day_summary.visible:
 		return
-	shift_clock.hide()
+	closing_notice.hide()
+	pause_menu.pause_button.hide()
 	document_desk.clear_packet()
 	day_summary.publish(
 		SaveManager.current_day, applications_processed,
@@ -221,7 +252,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed \
 		and not event.echo:
 
-		if event.keycode == KEY_R:
+		if event.keycode == KEY_F8 and OS.is_debug_build() and day_one_guide.active and not is_transitioning:
+			get_viewport().set_input_as_handled()
+			if current_case.is_empty():
+				day_one_guide.finish()
+			else:
+				dismiss_story_applicant()
+		elif event.keycode == KEY_R:
 			if GameManager.is_arcade_mode():
 				next_citizen()
 			elif OS.is_debug_build():
@@ -248,7 +285,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func switch_view(new_view: View) -> void:
 
-	if current_view == new_view or document_desk.blocks_camera():
+	if morning_memo.visible or current_view == new_view or document_desk.blocks_camera():
+		return
+	if not day_one_guide.can_change_view(new_view == View.DESK):
 		return
 
 	current_view = new_view
@@ -295,9 +334,12 @@ func spawn_citizen() -> void:
 	current_citizen = generated_citizen
 	if GameManager.is_story_mode():
 		if day_one_guide.active:
-			current_case = MedicalAssistanceCase.tutorial_case()
+			current_case = MedicalAssistanceCase.tutorial_case(shift_date)
+		elif _should_offer_educational_assistance():
+			current_case = EducationalAssistanceCase.generate(current_citizen["gender"], case_rng, shift_date)
 		else:
-			current_case = MedicalAssistanceCase.generate(current_citizen["gender"], case_rng)
+			current_case = MedicalAssistanceCase.generate(current_citizen["gender"], case_rng, shift_date)
+		applicants_called += 1
 
 	apply_citizen_appearance()
 
@@ -308,6 +350,14 @@ func spawn_citizen() -> void:
 		day_one_guide.on_applicant_arrived()
 
 	is_transitioning = false
+
+
+func _should_offer_educational_assistance() -> bool:
+	if SaveManager.current_day == 1:
+		return false
+	if SaveManager.current_day == 2 and applicants_called == 0:
+		return true
+	return case_rng.randf() < 0.5
 
 
 func next_citizen() -> void:
@@ -330,9 +380,7 @@ func next_citizen() -> void:
 	await citizen.depart()
 
 	# Brief interval between citizens
-	await get_tree().create_timer(
-		CITIZEN_INTERVAL
-	).timeout
+	await get_tree().create_timer(CITIZEN_INTERVAL, false).timeout
 
 	# Replace appearance while hidden
 	current_citizen = generated_citizen

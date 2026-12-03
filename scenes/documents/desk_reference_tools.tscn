@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/documents/desk_reference_tools.gd" id="1"]
-[ext_resource type="Script" path="res://scenes/documents/hold_to_confirm.gd" id="2_hold"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_book"]
 bg_color = Color(0.94, 0.88, 0.75, 1)
@@ -10,83 +9,74 @@ corner_radius_top_right = 12
 corner_radius_bottom_left = 12
 corner_radius_bottom_right = 12
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tablet"]
-bg_color = Color(0.075, 0.14, 0.16, 1)
-border_width_left = 12
-border_width_top = 12
-border_width_right = 12
-border_width_bottom = 12
-border_color = Color(0.10, 0.10, 0.12, 1)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_left = 24
-corner_radius_bottom_right = 24
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_rulebook"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tablet_hover"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rulebook_hover"]
+bg_color = Color(1, 0.95, 0.78, 0.15)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_monitor"]
+bg_color = Color(0.075, 0.14, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_monitor_hover"]
 bg_color = Color(0.10, 0.20, 0.22, 1)
-border_width_left = 12
-border_width_top = 12
-border_width_right = 12
-border_width_bottom = 12
-border_color = Color(0.15, 0.19, 0.20, 1)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_left = 24
-corner_radius_bottom_right = 24
 
 [node name="DeskReferenceTools" type="Control"]
 mouse_filter = 2
 script = ExtResource("1")
 
 [node name="Rulebook" type="Button" parent="."]
-offset_left = 94.0
-offset_top = 166.0
-offset_right = 346.0
-offset_bottom = 302.0
+offset_left = 18.0
+offset_top = 1448.0
+offset_right = 310.0
+offset_bottom = 1670.0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 28
-text = "MASA Rulebook"
+tooltip_text = "Open the MASA Rulebook"
+theme_override_styles/normal = SubResource("StyleBoxEmpty_rulebook")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rulebook_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_rulebook_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_rulebook")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rulebook_hover")
 
-[node name="Tablet" type="Button" parent="."]
-offset_left = 780.0
-offset_top = 386.0
-offset_right = 1140.0
-offset_bottom = 694.0
+[node name="Monitor" type="Button" parent="."]
+visible = false
+offset_left = 1434.0
+offset_top = 756.0
+offset_right = 1876.0
+offset_bottom = 1078.0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_tablet")
-theme_override_styles/hover = SubResource("StyleBoxFlat_tablet_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_tablet_hover")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_tablet")
+theme_override_styles/normal = SubResource("StyleBoxFlat_monitor")
+theme_override_styles/hover = SubResource("StyleBoxFlat_monitor_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_monitor_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_monitor")
 tooltip_text = "Look up the current applicant's municipal record"
 
-[node name="Title" type="Label" parent="Tablet"]
+[node name="Title" type="Label" parent="Monitor"]
 offset_left = 24.0
 offset_top = 25.0
-offset_right = 336.0
+offset_right = 418.0
 offset_bottom = 62.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 24
 text = "Municipal Records"
 horizontal_alignment = 1
 
-[node name="Status" type="Label" parent="Tablet"]
+[node name="Status" type="Label" parent="Monitor"]
 offset_left = 24.0
 offset_top = 73.0
-offset_right = 336.0
+offset_right = 418.0
 offset_bottom = 132.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 22
-text = "Waiting for an applicant"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
 
-[node name="Photo" type="Control" parent="Tablet"]
+[node name="Photo" type="Control" parent="Monitor"]
 visible = false
-offset_left = 105.0
+offset_left = 143.0
 offset_top = 133.0
-offset_right = 255.0
-offset_bottom = 283.0
+offset_right = 299.0
+offset_bottom = 289.0
 mouse_filter = 2
 
 [node name="LookupTimer" type="Timer" parent="."]
@@ -143,7 +133,7 @@ visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
 theme_override_font_sizes/font_size = 23
-text = "Select at least one rule the applicant violated."
+text = "Select at least one violated rule, then click Confirm rejection."
 
 [node name="Rules" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 layout_mode = 2
@@ -154,8 +144,7 @@ visible = false
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-text = "Hold to confirm rejection"
-script = ExtResource("2_hold")
+text = "Confirm rejection"
 
 [node name="Close" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 layout_mode = 2

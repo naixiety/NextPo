@@ -1,0 +1,52 @@
+extends RefCounted
+
+const ApplicationCase = preload("res://systems/application_case.gd")
+const StoryCalendar = preload("res://systems/story_calendar.gd")
+
+const SERVICE := "Educational Assistance"
+const REQUIRED_DOCUMENTS := ["application_form", "government_id", "school_certification"]
+const RULES := {
+	"educational_packet": "Required: Application Form, Government ID, and School Certification.",
+	"student_name": "The student name on the School Certification must match the applicant’s ID.",
+	"school_signature": "The School Certification must be signed by the registrar.",
+}
+const PROGRAMS := ["BS Information Technology", "BS Education", "BS Business Administration"]
+
+
+static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int) -> Dictionary:
+	var applicant := ApplicationCase.generate_applicant(gender, rng, shift_date, Vector2i(2003, 2007))
+	var student_name: String = applicant["applicant_name"]
+	var signed := true
+	match rng.randi_range(0, 4):
+		0:
+			student_name = "Nico Bautista" if gender == "male" else "Carmina Bautista"
+		1:
+			signed = false
+	var tuition := rng.randi_range(10, 30) * 500
+	var amount_paid := rng.randi_range(1, 8) * 500
+
+	applicant.merge({
+		"service": SERVICE,
+		"required_documents": REQUIRED_DOCUMENTS.duplicate(),
+		"application_number": "EA-%06d" % rng.randi_range(1, 999999),
+		"request_purpose": "Tuition assistance",
+		"amount_requested": tuition - amount_paid,
+		"student_name": student_name,
+		"student_number": "SISC-%06d" % rng.randi_range(1, 999999),
+		"program": PROGRAMS[rng.randi_range(0, PROGRAMS.size() - 1)],
+		"assessment_date": StoryCalendar.add_days(shift_date, -2),
+		"tuition": tuition,
+		"amount_paid": amount_paid,
+		"school_certification_signed": signed,
+	})
+	return applicant
+
+
+static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[String]:
+	var violations := ApplicationCase.shared_violations(applicant, shift_date, REQUIRED_DOCUMENTS, "educational_packet")
+	if applicant["required_documents"].has("school_certification"):
+		if applicant["student_name"] != applicant["applicant_name"]:
+			violations.append("student_name")
+		if not applicant["school_certification_signed"]:
+			violations.append("school_signature")
+	return violations

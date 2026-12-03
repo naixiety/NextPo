@@ -1,22 +1,30 @@
 extends Control
 
+signal paper_dragged
+signal paper_selected(document_id: String)
+
 const DESK_SIZE := Vector2(1920, 1080)
 const DRAG_THRESHOLD := 8.0
+const PAPER_HEIGHT := 250.0
+const ID_HEIGHT := 80.0
 const BASE_ART := {
 	"application_form": preload("res://assets/documents/base/application_form.png"),
 	"government_id": preload("res://assets/documents/base/id_card.png"),
 	"medical_certificate": preload("res://assets/documents/base/medical.png"),
 	"hospital_bill": preload("res://assets/documents/base/hospital_bill.png"),
+	"school_certification": preload("res://assets/documents/base/educational.png"),
 }
 const START_POSITIONS := {
-	"application_form": Vector2(205, 381),
-	"government_id": Vector2(395, 498),
-	"medical_certificate": Vector2(1168, 397),
-	"hospital_bill": Vector2(1375, 455),
+	"application_form": Vector2(365, 380),
+	"government_id": Vector2(650, 465),
+	"medical_certificate": Vector2(960, 380),
+	"hospital_bill": Vector2(1160, 325),
+	"school_certification": Vector2(960, 380),
 }
+const PASS_THROUGH := Vector2(960, -48)
 
 @onready var close_up = $DocumentCloseUp
-@onready var reference_tools = $DeskReferenceTools
+@onready var reference_tools = $"../DeskReferenceTools"
 
 var applicant: Dictionary
 var appearance: Dictionary
@@ -27,6 +35,11 @@ var press_position: Vector2
 var drag_offset: Vector2
 var was_selected := false
 var dragged := false
+var inspection_enabled := true
+var drag_enabled := true
+var drag_limit := Vector2.ZERO
+var guided_document_id := ""
+var restrict_paper_input := false
 
 
 func show_packet(new_applicant: Dictionary, new_appearance: Dictionary) -> void:
@@ -42,7 +55,8 @@ func show_packet(new_applicant: Dictionary, new_appearance: Dictionary) -> void:
 		paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		paper.mouse_force_pass_scroll_events = true
 		paper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		paper.size = paper.texture.get_size() * (250.0 / paper.texture.get_size().y)
+		var display_height := ID_HEIGHT if document_id == "government_id" else PAPER_HEIGHT
+		paper.size = paper.texture.get_size() * (display_height / paper.texture.get_size().y)
 		paper.position = START_POSITIONS[document_id]
 		add_child(paper)
 		papers.append(paper)
@@ -67,13 +81,22 @@ func blocks_camera() -> bool:
 	return pressed_paper != null or close_up.is_open() or reference_tools.is_rulebook_open()
 
 
+func get_paper(document_id: String) -> TextureRect:
+	var documents: Array = applicant.get("required_documents", [])
+	var index := documents.find(document_id)
+	return papers[index] if index >= 0 else null
+
+
 func return_packet() -> void:
 	reference_tools.clear_applicant()
 	reference_tools.rulebook_button.disabled = true
 	var handoff := create_tween().set_parallel(true)
 	for paper in papers:
 		paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		handoff.tween_property(paper, "position", Vector2(960 - paper.size.x * 0.5, -360), 0.65) \
+		paper.pivot_offset = paper.size * 0.5
+		handoff.tween_property(paper, "position", PASS_THROUGH - paper.pivot_offset, 0.65) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		handoff.tween_property(paper, "scale", Vector2(0.25, 0.25), 0.65) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		handoff.tween_property(paper, "modulate:a", 0.0, 0.2).set_delay(0.45)
 	await handoff.finished
@@ -82,6 +105,8 @@ func return_packet() -> void:
 
 
 func _on_paper_input(event: InputEvent, paper: TextureRect, document_id: String) -> void:
+	if restrict_paper_input and document_id != guided_document_id:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			pressed_paper = paper
@@ -90,16 +115,23 @@ func _on_paper_input(event: InputEvent, paper: TextureRect, document_id: String)
 			was_selected = paper == selected_paper
 			dragged = false
 			_select(paper)
+			paper_selected.emit(document_id)
 		elif pressed_paper == paper:
 			pressed_paper = null
-			if was_selected and not dragged and Rect2(Vector2.ZERO, paper.size).has_point(event.position):
+			if dragged:
+				paper_dragged.emit()
+			elif inspection_enabled and was_selected and Rect2(Vector2.ZERO, paper.size).has_point(event.position):
 				close_up.open_document(document_id, paper.texture, applicant, appearance)
 		paper.accept_event()
-	elif event is InputEventMouseMotion and pressed_paper == paper:
+	elif event is InputEventMouseMotion and pressed_paper == paper and drag_enabled:
 		var pointer: Vector2 = paper.position + event.position
 		dragged = dragged or pointer.distance_to(press_position) >= DRAG_THRESHOLD
 		if dragged:
-			paper.position = (pointer - drag_offset).clamp(Vector2(0, 140), DESK_SIZE - paper.size)
+			var new_position := (pointer - drag_offset).clamp(Vector2(0, 140), DESK_SIZE - paper.size)
+			if drag_limit != Vector2.ZERO:
+				var origin: Vector2 = START_POSITIONS[document_id]
+				new_position = new_position.clamp(origin - drag_limit, origin + drag_limit)
+			paper.position = new_position
 		paper.accept_event()
 
 
