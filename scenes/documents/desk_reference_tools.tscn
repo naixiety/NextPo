@@ -107,7 +107,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Book" type="PanelContainer" parent="ReferenceOverlay/RulebookOverlay/Center"]
-custom_minimum_size = Vector2(810, 0)
+custom_minimum_size = Vector2(1260, 760)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_book")
 
@@ -128,15 +128,29 @@ theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
 theme_override_font_sizes/font_size = 40
 text = "MASA Rulebook"
 
+[node name="SectionTabs" type="HFlowContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
+
 [node name="SelectionPrompt" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
 theme_override_font_sizes/font_size = 23
-text = "Select at least one violated rule, then click Confirm rejection."
+text = "Select violated rules in any available section. Selected: 0"
+autowrap_mode = 2
 
-[node name="Rules" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+[node name="RuleScroll" type="ScrollContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
+custom_minimum_size = Vector2(0, 360)
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+mouse_force_pass_scroll_events = false
+
+[node name="Rules" type="VBoxContainer" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/RuleScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="ConfirmRejection" type="Button" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]

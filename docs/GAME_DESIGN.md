@@ -21,7 +21,7 @@ The planned paper documents are Application Form, Government ID, Medical Certifi
 
 Normal lookup takes one second; occasional slow lookup takes 1.1–3 seconds. A failed lookup or simulated crash can be retried without changing the record set. Closing the panel does not interrupt a pending lookup. Day 1 tutorial uses Elena's single valid profile and no technical anomalies. Suggested initial technical anomaly rates: 8% slow, 2% failed lookup, 2% simulated crash, otherwise normal; playtest before tuning.
 
-The MASA Rulebook covers all services. It has general rules for citizenship, identity, and document condition, followed by each service's own requirements. Any tear or stain makes a document invalid.
+The MASA Rulebook has clickable General Rules and service tabs, with scrollable rule descriptions. Reading mode exposes all implemented services. Rejection mode exposes only General Rules and the current applicant's service, retains selected reasons across tabs, and requires at least one selection before confirmation. Any tear or stain makes a document invalid. Retry PC errors before treating a registration as missing; other municipal record flags are informational unless a service rule explicitly uses them. Approval and rejection retain drag-and-release on the application form. This interface update does not change eligibility checks or the citation policy.
 
 ### Applicant encounter
 
