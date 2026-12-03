@@ -14,6 +14,7 @@ const CLOSING_HOUR := 17
 
 const CITIZEN_INTERVAL = 0.2
 const ApplicationCase = preload("res://systems/application_case.gd")
+const MunicipalRecordGenerator = preload("res://systems/municipal_record_generator.gd")
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const EducationalAssistanceCase = preload("res://systems/educational_assistance_case.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
@@ -339,6 +340,7 @@ func spawn_citizen() -> void:
 			current_case = EducationalAssistanceCase.generate(current_citizen["gender"], case_rng, shift_date)
 		else:
 			current_case = MedicalAssistanceCase.generate(current_citizen["gender"], case_rng, shift_date)
+		MunicipalRecordGenerator.attach(current_case, current_citizen, citizen_generator, case_rng)
 		applicants_called += 1
 
 	apply_citizen_appearance()

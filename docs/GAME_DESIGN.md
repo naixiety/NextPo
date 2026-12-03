@@ -13,11 +13,13 @@ Next Po! is a public service desk simulation by IndieGo, built in Godot 4. The p
 
 The planned services are Medical Assistance, Educational Assistance, Business Permit, and Municipal Clearance.
 
-Medical Assistance is the first playable service. It requires an Application Form, Government ID, Medical Certificate, and Hospital Bill. The prototype varies the applicant, certificate condition, and municipal record across calls. It can show a matching name, a different registered name with the applicant's portrait, or no record.
+Medical Assistance is the first playable service. It requires an Application Form, Government ID, Medical Certificate, and Hospital Bill. The prototype varies the applicant, certificate condition, and municipal records across calls.
 
 Educational Assistance is introduced on the first call of Day 2. It requires an Application Form, Government ID, and School Certification. The student name must match the ID, and the registrar must sign the certification. Cases can contain a wrong student name or a blank signature line. Both services appear in the randomized pool after that first Day 2 call.
 
-The planned paper documents are Application Form, Government ID, Medical Certificate, Hospital Bill, School Certification, and Business Registration. All services are for San Ignacio citizens. The PC's Municipal Record establishes citizenship. A missing record means the applicant is ineligible. A record whose identity differs from the submitted documents means the applicant has failed the identity check. Click the monitor in the upper view to start the lookup. It continues while the player inspects papers, and the result appears directly on the monitor.
+The planned paper documents are Application Form, Government ID, Medical Certificate, Hospital Bill, School Certification, and Business Registration. All services are for San Ignacio citizens. Click the monitor in the upper view to look up 1–4 similar or identical names, then click a name to inspect its portrait, birthday, age, registered barangay, civil status, violations, warrants, tax status, and voter status. The matching registration can be absent even when other profiles appear; zero results are also possible. A confirmed missing registration remains ineligible under the current citizenship rule; a technical failure is not evidence of missing registration. A name mismatch on the applicant's own registered record fails the identity check. Additional record fields are informational until service-specific rules are approved.
+
+Normal lookup takes one second; occasional slow lookup takes 1.1–3 seconds. A failed lookup or simulated crash can be retried without changing the record set. Closing the panel does not interrupt a pending lookup. Day 1 tutorial uses Elena's single valid profile and no technical anomalies. Suggested initial technical anomaly rates: 8% slow, 2% failed lookup, 2% simulated crash, otherwise normal; playtest before tuning.
 
 The MASA Rulebook covers all services. It has general rules for citizenship, identity, and document condition, followed by each service's own requirements. Any tear or stain makes a document invalid.
 
@@ -62,7 +64,7 @@ Day 1 begins with an untimed office tour, followed by Elena Reyes, a fixed Medic
 | Decision | What needs confirmation |
 |---|---|
 | Documents and rules | Exact fields, required documents per service, validation criteria, and allowable rejection justifications. |
-| Timing | Tune the five-minute shift and three-second PC lookup after playtesting. |
+| Timing | Tune the five-minute shift, one-second normal PC lookup, and technical anomaly rates after playtesting. |
 | Confirmation and citations | Tune drag distance and feedback after playtesting. Decide whether a wrong decision and wrong reason can incur separate citations. |
 | Citizen behavior and public trust | Starting mood probabilities, which reactions follow each outcome, how trust changes, and how later days reflect it. |
 | Arcade | Scoring, difficulty progression, and the conditions that end a run. |

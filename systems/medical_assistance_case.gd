@@ -49,7 +49,7 @@ static func tutorial_case(shift_date: int) -> Dictionary:
 		"application_date": shift_date,
 		"hospital_date": StoryCalendar.add_days(shift_date, -2),
 		"birth_date": "12 Jun 1986",
-		"address": "24 Mabini St., San Ignacio",
+		"address": "Brgy. San Roque, San Ignacio",
 		"id_number": "SI-000124",
 		"id_expiry": Time.get_unix_time_from_datetime_string("2029-01-15"),
 		"bill_total": 18000,

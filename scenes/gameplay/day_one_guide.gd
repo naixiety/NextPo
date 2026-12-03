@@ -172,6 +172,8 @@ func _on_record_ready() -> void:
 
 func _continue_tour() -> void:
 	if active and continue_button.visible:
+		if step == Step.COMPARE:
+			reference_tools.close_records()
 		_go_to(step + 1)
 
 
@@ -187,7 +189,7 @@ func _go_to(next_step: int) -> void:
 		desk.guided_document_id = DOCUMENTS[paper_index]
 	close_up.allow_player_close = step == Step.CLOSE_PAPER
 	reference_tools.allow_rulebook_open = step == Step.OPEN_BOOK
-	reference_tools.allow_lookup = step == Step.LOOKUP
+	reference_tools.allow_lookup = step in [Step.LOOKUP, Step.WAIT_RECORD, Step.COMPARE]
 	close_up.set_decisions_available(can_submit())
 	comparison.visible = step == Step.COMPARE
 	match step:
@@ -246,9 +248,9 @@ func _go_to(next_step: int) -> void:
 		Step.LOOKUP:
 			_prompt("Click the monitor to look up Elena’s municipal record.", reference_tools.monitor, Rect2())
 		Step.WAIT_RECORD:
-			_prompt("The PC is looking up Elena’s record.", reference_tools.monitor)
+			_prompt("After the lookup, click Elena’s name. Reopen the monitor if you close it.", reference_tools.records_ui.panel)
 		Step.COMPARE:
-			_prompt("Compare the name and photo on Elena’s ID with the municipal record.", reference_tools.monitor, Rect2(), true)
+			_prompt("Compare Elena’s name, photo, birth date and barangay with her documents. Click Continue when done.", reference_tools.records_ui.panel, Rect2(), true)
 		Step.SCROLL_TO_FORM:
 			_prompt("Scroll down to the desk to make your decision.")
 		Step.OPEN_DECISION:

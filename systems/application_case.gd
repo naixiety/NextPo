@@ -3,10 +3,12 @@ extends RefCounted
 const StoryCalendar = preload("res://systems/story_calendar.gd")
 
 const GIVEN_NAMES := {
-	"male": ["Adrian", "Gabriel", "Isagani", "Rafael"],
-	"female": ["Amihan", "Elena", "Ligaya", "Mara"],
+	"male": ["Adrian", "Gabriel", "Isagani", "Rafael", "Jose", "Miguel", "Juan", "Manuel", "Antonio", "Roberto"],
+	"female": ["Amihan", "Elena", "Ligaya", "Mara", "Ana", "Maria", "Luz", "Teresa", "Rosa", "Celia"],
 }
-const FAMILY_NAMES := ["Aquino", "Cruz", "Reyes", "Santos"]
+const FAMILY_NAMES := ["Aquino", "Cruz", "Reyes", "Santos", "Garcia", "Dela Cruz", "Ramos", "Mendoza", "Bautista", "Flores"]
+const MIDDLE_INITIALS := ["A.", "B.", "C.", "M.", "R.", "S."]
+const BARANGAYS := ["Malaya", "San Roque", "San Isidro", "Santa Cruz", "Bagong Bayan"]
 
 
 static func generate_applicant(
@@ -15,14 +17,15 @@ static func generate_applicant(
 	var given_names: Array = GIVEN_NAMES[gender]
 	var given_name_index := rng.randi_range(0, given_names.size() - 1)
 	var family_name: String = FAMILY_NAMES[rng.randi_range(0, FAMILY_NAMES.size() - 1)]
-	var applicant_name := "%s %s" % [given_names[given_name_index], family_name]
+	var initial: String = MIDDLE_INITIALS[rng.randi_range(0, MIDDLE_INITIALS.size() - 1)]
+	var applicant_name := "%s %s %s" % [given_names[given_name_index], initial, family_name]
 	var record_name := applicant_name
-	match rng.randi_range(0, 5):
-		0:
-			record_name = ""
-		1:
-			var registered_name: String = given_names[(given_name_index + 1) % given_names.size()]
-			record_name = "%s %s" % [registered_name, family_name]
+	var record_roll := rng.randf()
+	if record_roll < 0.04:
+		record_name = ""
+	elif record_roll < 0.10:
+		var registered_name: String = given_names[(given_name_index + 1) % given_names.size()]
+		record_name = "%s %s %s" % [registered_name, initial, family_name]
 
 	var id_expiry := Time.get_unix_time_from_datetime_string("2029-01-15")
 	match rng.randi_range(0, 5):
@@ -35,8 +38,8 @@ static func generate_applicant(
 		"applicant_name": applicant_name,
 		"municipal_record_name": record_name,
 		"application_date": shift_date,
-		"birth_date": "%02d Jun %d" % [rng.randi_range(1, 28), rng.randi_range(birth_years.x, birth_years.y)],
-		"address": "%d Mabini St., San Ignacio" % rng.randi_range(1, 125),
+		"birth_date": "%02d %s %d" % [rng.randi_range(1, 28), StoryCalendar.MONTHS[rng.randi_range(0, 11)], rng.randi_range(birth_years.x, birth_years.y)],
+		"address": "Brgy. %s, San Ignacio" % BARANGAYS[rng.randi_range(0, BARANGAYS.size() - 1)],
 		"id_number": "SI-%06d" % rng.randi_range(1, 999999),
 		"id_expiry": id_expiry,
 	}

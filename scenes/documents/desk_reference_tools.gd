@@ -6,12 +6,11 @@ signal rulebook_opened
 signal record_ready
 signal lookup_started
 
-const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
+const MunicipalRecords = preload("res://scenes/documents/municipal_records.gd")
 const MunicipalRules = preload("res://systems/municipal_rules.gd")
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const EducationalAssistanceCase = preload("res://systems/educational_assistance_case.gd")
 const GENERAL_SECTION := "All applications"
-const LOOKUP_DELAY := 3.0
 
 @onready var rulebook_overlay: Control = $ReferenceOverlay/RulebookOverlay
 @onready var rulebook_button: Button = $Rulebook
@@ -32,6 +31,13 @@ var rule_labels: Array[Label] = []
 var rule_sections: Dictionary[String, VBoxContainer] = {}
 var allow_rulebook_open := true
 var allow_lookup := true
+var records_ui = MunicipalRecords.new()
+var crash_timer := Timer.new()
+var lookup_state := "idle"
+var lookup_error := ""
+var attempted := false
+var current_anomaly := "normal"
+var crash_pending := false
 
 
 func _ready() -> void:
@@ -40,6 +46,13 @@ func _ready() -> void:
 	monitor.pressed.connect(_start_lookup)
 	lookup_timer.timeout.connect(_show_record)
 	rejection_button.pressed.connect(_confirm_rejection)
+	$ReferenceOverlay.add_child(records_ui)
+	records_ui.close_requested.connect(close_records)
+	records_ui.retry_requested.connect(_begin_lookup)
+	records_ui.profile_opened.connect(_on_profile_opened)
+	crash_timer.one_shot = true
+	add_child(crash_timer)
+	crash_timer.timeout.connect(_crash_during_inspection)
 	_build_rules()
 	clear_applicant()
 
@@ -56,23 +69,39 @@ func set_applicant(new_applicant: Dictionary, new_appearance: Dictionary) -> voi
 func clear_applicant() -> void:
 	_close_rulebook()
 	lookup_timer.stop()
+	crash_timer.stop()
+	records_ui.reset()
+	lookup_state = "idle"
+	lookup_error = ""
+	attempted = false
+	current_anomaly = "normal"
+	crash_pending = false
 	applicant = {}
 	appearance = {}
 	monitor_status.text = ""
 	monitor.disabled = true
 	monitor.hide()
 	record_photo.hide()
-	for layer in record_photo.get_children():
-		record_photo.remove_child(layer)
-		layer.queue_free()
 
 
 func is_rulebook_open() -> bool:
 	return rulebook_overlay.visible
 
 
+func is_records_open() -> bool:
+	return records_ui.visible
+
+
+func close_records() -> void:
+	crash_timer.stop()
+	records_ui.hide()
+
+
 func _input(event: InputEvent) -> void:
-	if is_rulebook_open() and event.is_action_pressed("ui_cancel"):
+	if is_records_open() and event.is_action_pressed("ui_cancel"):
+		close_records()
+		get_viewport().set_input_as_handled()
+	elif is_rulebook_open() and event.is_action_pressed("ui_cancel"):
 		_close_rulebook()
 		get_viewport().set_input_as_handled()
 
@@ -182,22 +211,66 @@ func _selected_reasons() -> Array[String]:
 
 
 func _start_lookup() -> void:
-	if not allow_lookup or monitor.disabled or applicant.is_empty():
+	if not allow_lookup or monitor.disabled or applicant.is_empty() or is_rulebook_open():
 		return
-	monitor.disabled = true
-	monitor_status.text = "Looking up municipal record…"
-	lookup_timer.start(LOOKUP_DELAY)
+	records_ui.show()
+	match lookup_state:
+		"idle":
+			_begin_lookup()
+		"loading":
+			records_ui.show_loading()
+		"ready":
+			_render_results()
+		"error":
+			records_ui.show_error(lookup_error)
+
+
+func _begin_lookup() -> void:
+	if applicant.is_empty() or lookup_state not in ["idle", "error"]:
+		return
+	# Technical failures are recoverable. Retrying never rerolls the records.
+	current_anomaly = "normal" if attempted else str(applicant.get("municipal_anomaly", "normal"))
+	attempted = true
+	crash_pending = current_anomaly == "crash"
+	var delay: float = applicant.get("municipal_delay", 1.0) if current_anomaly == "slow" else 1.0
+	lookup_state = "loading"
+	monitor_status.text = "Looking up records..."
+	records_ui.show_loading()
+	lookup_timer.start(delay)
 	lookup_started.emit()
 
 
 func _show_record() -> void:
-	var record_name: String = applicant["municipal_record_name"]
-	if record_name.is_empty():
-		monitor_status.text = "No municipal record found"
-		record_ready.emit()
+	if applicant.is_empty() or lookup_state != "loading":
 		return
+	if current_anomaly == "failure":
+		lookup_state = "error"
+		lookup_error = "Lookup failed"
+		monitor_status.text = "Lookup failed. Click to retry."
+		records_ui.show_error(lookup_error)
+		return
+	lookup_state = "ready"
+	_render_results()
 
-	monitor_status.text = record_name
-	DocumentPortrait.add_layers(record_photo, appearance, Rect2(Vector2.ZERO, record_photo.size))
-	record_photo.show()
+
+func _render_results() -> void:
+	var records: Array[Dictionary] = applicant["municipal_profiles"]
+	monitor_status.text = "%d record(s). Click to inspect." % records.size()
+	records_ui.show_results(records)
+
+
+func _on_profile_opened(_profile: Dictionary) -> void:
+	if crash_pending and crash_timer.is_stopped():
+		crash_timer.start(0.9)
+	# Tutorial advances when a profile is inspected, not merely when lookup ends.
 	record_ready.emit()
+
+
+func _crash_during_inspection() -> void:
+	if applicant.is_empty() or not crash_pending:
+		return
+	crash_pending = false
+	lookup_state = "error"
+	lookup_error = "Municipal Records closed unexpectedly"
+	monitor_status.text = "System crashed. Click to reopen."
+	records_ui.reset()

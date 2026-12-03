@@ -78,7 +78,7 @@ func clear_packet() -> void:
 
 
 func blocks_camera() -> bool:
-	return pressed_paper != null or close_up.is_open() or reference_tools.is_rulebook_open()
+	return pressed_paper != null or close_up.is_open() or reference_tools.is_rulebook_open() or reference_tools.is_records_open()
 
 
 func get_paper(document_id: String) -> TextureRect:
