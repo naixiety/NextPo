@@ -33,6 +33,8 @@ static func for_name(service_name: String) -> GDScript:
 
 static func generate(day: int, first_call: bool, gender: String, rng: RandomNumberGenerator, shift_date: int) -> Dictionary:
 	var service := for_call(day, first_call, rng)
+	if first_call and day == 2:
+		return service.dilemma_case(rng, shift_date)
 	if first_call and day in [3, 4]:
 		return service.generate(gender, rng, shift_date, true)
 	var applicant: Dictionary = service.generate(gender, rng, shift_date)

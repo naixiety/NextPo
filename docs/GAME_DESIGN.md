@@ -68,6 +68,12 @@ Days 1 and 5 open with a supervisor memo at 8AM. On Days 2–4, an untimed super
 
 Day 1 begins with an untimed office tour and two Medical Assistance practice cases. The first teaches approval with a valid packet and matching Municipal Record. The second teaches rejection using an unsigned Medical Certificate. The guide explains the evidence and the correct action. Practice mistakes can be retried without citations. The clock starts on the first regular call after both cases. Pause and Skip tutorial remain available, and F8 remains a debug shortcut for skipping. The guide uses spotlights and letter-by-letter prompts, covers the real office controls, and teaches how to inspect Municipal Records and recover from a technical error.
 
+### Story finale (initial playtest design)
+
+Daily newspapers display up to three actual completed encounter outcomes, plus hidden-trust sentiment. Trust starts at 50; day-end change is round(4 × mean decision impact), clamped 0–100. Correct approval +2, correct rejection +1, incorrect approval −3, incorrect rejection −4, explicit exception +2. This supersedes the earlier per-applicant trust proposal. Tutorials and Arcade do not count.
+
+Day 2 begins with Miguel Reyes, a student whose only missing requirement is the registrar signature. He explains his deadline. Dragging left allows recording an exception, ordinary approval, or returning to inspection. A recorded exception receives one procedural citation but is excluded from avoidable mistakes and accuracy. Ordinary approval remains an error. Friday retains the weekly citations, then Continue opens a mandatory three-line ending using existing office artwork. Ending priority: Huling Serbisyo (5+ mistakes at ≥25% error or 3+ mistakes at <50% accuracy), Mabuting Hangarin (explicit exception), Sa Likod ng Papel (correct dilemma rejection and ≥80% accuracy), Serbisyong Tapat (fallback). Pending endings are saved and resumed, no Day 6. Only actual completed Miguel encounters can show his return. Thresholds require playtesting.
+
 ## Unresolved design decisions
 
 | Decision | What needs confirmation |

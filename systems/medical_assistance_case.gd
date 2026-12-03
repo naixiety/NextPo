@@ -75,8 +75,6 @@ static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[Stri
 	var documents: Array = applicant["required_documents"]
 	if documents.has("medical_certificate"):
 		var defects: Array = applicant["medical_certificate_defects"]
-		if defects.has("tear") or defects.has("stain"):
-			violations.append("paper_condition")
 		if defects.has("missing_signature"):
 			violations.append("certificate_signature")
 	if documents.has("government_id"):

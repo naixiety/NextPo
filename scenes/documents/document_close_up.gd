@@ -9,6 +9,7 @@ const UNSIGNED_PERMIT = preload("res://assets/documents/base/buspermit_nosign.pn
 const TEAR = preload("res://assets/documents/defects/paper_tear_1.png")
 const STAIN = preload("res://assets/documents/defects/stain_1.png")
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
+const DocumentComparison = preload("res://scenes/documents/document_comparison.gd")
 const ApplicationCase = preload("res://systems/application_case.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
 const APPROVED_STAMP = preload("res://assets/documents/stamps/green_approved.png")
@@ -40,6 +41,8 @@ var press_x := 0.0
 var form_start := Vector2.ZERO
 var resting_position := Vector2.ZERO
 var snap_back: Tween
+var comparison_allowed := true
+var comparison = DocumentComparison.new()
 
 
 func _ready() -> void:
@@ -47,6 +50,11 @@ func _ready() -> void:
 	overlay.resized.connect(_fit_paper)
 	paper.gui_input.connect(_on_paper_input)
 	overlay.gui_input.connect(_on_backdrop_input)
+	# The same toolbar must be visible over both desk and PC layers.
+	var evidence_layer := CanvasLayer.new()
+	evidence_layer.layer = 3
+	add_child(evidence_layer)
+	evidence_layer.add_child(comparison)
 
 
 func open_document(document_id: String, base_art: Texture2D, applicant: Dictionary, appearance: Dictionary) -> void:
@@ -90,10 +98,6 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(birth_date, 800, 894)
 			_write("Fracture", 800, 1015)
 			_write(StoryCalendar.format_date(applicant["hospital_date"]), 800, 1136)
-			if defects.has("stain"):
-				_add_art(paper, STAIN, Rect2(715, 1040, 615, 850))
-			if defects.has("tear"):
-				_add_art(paper, TEAR, Rect2(0, 0, 1414, 2000))
 		"hospital_bill":
 			_write(name_text, 468, 588)
 			_write(birth_date, 468, 660)
@@ -122,16 +126,24 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(applicant["permit_business_type"], 529, 1170)
 			_write(StoryCalendar.format_date(applicant["permit_expiry"]), 592, 1643)
 
+	# Add damage before fitting and capturing the comparison snapshot.
+	_draw_document_damage(ApplicationCase.damage_for(applicant, document_id))
 	_set_decision_controls()
 	is_id = document_id == "government_id"
 	overlay.show()
 	_update_drag_feedback()
 	_fit_paper()
+	comparison.configure(document_id, paper, comparison_allowed)
 	close_button.grab_focus()
 	document_opened.emit(document_id)
 
 
+func clear_comparison() -> void:
+	comparison.reset()
+
+
 func close() -> void:
+	comparison.close_document()
 	_stop_snap_back()
 	current_document_id = ""
 	overlay.hide()
@@ -151,7 +163,7 @@ func is_open() -> bool:
 
 
 func _close_from_input() -> void:
-	if allow_player_close:
+	if allow_player_close and not comparison.is_comparing():
 		close()
 
 
@@ -165,9 +177,14 @@ func _set_decision_controls() -> void:
 		current_document_id == "application_form" and decisions_available and not decision_pending and not stamped
 	)
 	paper.mouse_default_cursor_shape = Control.CURSOR_DRAG if decision_controls.visible else Control.CURSOR_ARROW
+	comparison.set_available(comparison_allowed and not decision_pending and not stamped)
 
 
 func _input(event: InputEvent) -> void:
+	if comparison.is_comparing() and event.is_action_pressed("ui_cancel"):
+		comparison.close_comparison()
+		get_viewport().set_input_as_handled()
+		return
 	if not is_open() or not allow_player_close or decision_pending or stamped:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -188,6 +205,8 @@ func _on_backdrop_input(event: InputEvent) -> void:
 
 
 func _on_paper_input(event: InputEvent) -> void:
+	if comparison.is_comparing():
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		paper.accept_event()
 		var pointer_x: float = (paper.get_global_transform_with_canvas() * event.position).x
@@ -249,6 +268,7 @@ func _request_rejection() -> void:
 	decision_pending = true
 	close_button.disabled = true
 	decision_controls.hide()
+	comparison.set_available(false)
 	rejection_requested.emit()
 
 
@@ -267,6 +287,7 @@ func stamp_decision(approved: bool) -> void:
 	decision_pending = false
 	close_button.disabled = true
 	decision_controls.hide()
+	comparison.set_available(false)
 	var stamp: Texture2D = APPROVED_STAMP if approved else REJECTED_STAMP
 	var stamp_size := stamp.get_size() * (530.0 / stamp.get_size().x)
 	_add_art(paper, stamp, Rect2(Vector2((paper.size.x - stamp_size.x) * 0.5, 1805), stamp_size))
@@ -316,6 +337,34 @@ func _write_registrar_signature(signed: bool) -> void:
 	line.size = Vector2(550, 2)
 	if signed:
 		_write("I. Navarro", 570, 1920, SIGNATURE_FONT)
+
+
+func _draw_document_damage(damage: Dictionary) -> void:
+	if damage.is_empty() or paper.texture == null:
+		return
+	var art_size := paper.texture.get_size()
+	var placement := clampi(int(damage.get("placement", 0)), 0, 3)
+	var art := TextureRect.new()
+	art.name = "DocumentDamage"
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if damage.get("kind") == "tear":
+		art.texture = TEAR
+		# Existing tear is a full-page overlay; mirror its edge/corner placement.
+		art.flip_h = placement % 2 == 1
+		art.flip_v = placement >= 2
+		paper.add_child(art)
+		art.position = Vector2.ZERO
+		art.size = art_size
+	else:
+		art.texture = STAIN
+		# Keep stains within the paper and modest enough to read the underlying text.
+		var stain_size := art_size * Vector2(0.29, 0.31)
+		var origin := Vector2(0.05 if placement % 2 == 0 else 0.66, 0.06 if placement < 2 else 0.63)
+		paper.add_child(art)
+		art.position = art_size * origin
+		art.size = stain_size
+		art.modulate.a = 0.78
 
 
 func _add_art(parent: Control, texture: Texture2D, bounds: Rect2) -> void:

@@ -38,6 +38,21 @@ static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int
 	return applicant
 
 
+static func dilemma_case(rng: RandomNumberGenerator, shift_date: int) -> Dictionary:
+	var applicant := generate("male", rng, shift_date)
+	applicant.merge({
+		"story_id": "miguel_reyes", "featured_story": true,
+		"applicant_name": "Miguel Reyes", "municipal_record_name": "Miguel Reyes",
+		"birth_date": "15 Mar 2006", "address": "Brgy. San Roque, San Ignacio",
+		"id_number": "SI-000126", "id_expiry": Time.get_unix_time_from_datetime_string("2029-01-15"),
+		"application_number": "EA-000001", "student_name": "Miguel Reyes",
+		"student_number": "SISC-000126", "program": "BS Information Technology",
+		"tuition": 12000, "amount_paid": 4000, "amount_requested": 8000,
+		"school_certification_signed": false,
+	}, true)
+	return applicant
+
+
 static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[String]:
 	var violations := ApplicationCase.shared_violations(applicant, shift_date, REQUIRED_DOCUMENTS, "educational_packet")
 	if applicant["required_documents"].has("school_certification"):

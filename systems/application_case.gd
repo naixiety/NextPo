@@ -50,6 +50,22 @@ static func identity_matches_id(applicant: Dictionary, document_id: String) -> b
 	return true
 
 
+# One shared source of truth for visible damage, validation and citation feedback.
+static func damage_for(applicant: Dictionary, document_id: String) -> Dictionary:
+	var damage_by_document: Dictionary = applicant.get("document_damage", {})
+	var damage: Dictionary = damage_by_document.get(document_id, {})
+	if not damage.is_empty():
+		return damage
+	# Keep older authored medical cases compatible; signatures are not paper damage.
+	if document_id == "medical_certificate":
+		var defects: Array = applicant.get("medical_certificate_defects", [])
+		if defects.has("tear"):
+			return {"kind": "tear", "placement": 0}
+		if defects.has("stain"):
+			return {"kind": "stain", "placement": 3}
+	return {}
+
+
 static func registered_profile(applicant: Dictionary) -> Dictionary:
 	for profile: Dictionary in applicant.get("municipal_profiles", []):
 		if profile.get("citizen_id") == applicant.get("id_number"):
@@ -65,6 +81,11 @@ static func shared_violations(
 	for required_document in required_documents:
 		if not documents.has(required_document):
 			violations.append(packet_rule)
+			break
+
+	for document_id: String in documents:
+		if not damage_for(applicant, document_id).is_empty():
+			violations.append("paper_condition")
 			break
 
 	if documents.has("government_id"):
