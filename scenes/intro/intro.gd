@@ -1,180 +1,110 @@
-
 extends Control
 
-const MAIN_MENU = "res://scenes/menus/main_menu.tscn"
+const MAIN_MENU := "res://scenes/menus/main_menu.tscn"
+const LOGO_DURATION := 4.0
+const TYPEWRITER_SPEED := 0.028
+const MENU_FADE_START := 31.35
+const MENU_FADE_DURATION := 0.65
+const SKIP_FADE_DURATION := 0.30
 
-const DEFAULT_DURATION = 6.0
-const LOGO_DURATION = 3.2
-const FADE_DURATION = 0.5
-const TYPEWRITER_SPEED = 0.035
+## Start times in seconds from the first frame of the intro video, in ascending order.
+@export var caption_times := PackedFloat32Array([4.7, 11.4, 15.4, 22.3, 27.0])
+@export var captions := PackedStringArray([
+	"In the municipality of San Ignacio, life moves forward one day at a time.",
+	"As the community grows, so does the need for accessible and reliable public services.",
+	"At MASA, citizens come for assistance and new opportunities.",
+	"You’ve been appointed as the newest Public Service Officer.",
+	"Your first day begins. Every application is a responsibility. Every decision matters.",
+])
+@export var riser_time := 28.85
 
 @onready var studio_logo: TextureRect = $StudioLogo
-@onready var scene_image: TextureRect = $SceneImage
+@onready var intro_video: VideoStreamPlayer = $IntroVideo
 @onready var narration_panel: PanelContainer = $NarrationPanel
 @onready var narration_text: Label = $NarrationPanel/NarrationText
 @onready var skip_button: Button = $SkipButton
+@onready var fade_overlay: ColorRect = $FadeOverlay
+@onready var street: AudioStreamPlayer = $Street
+@onready var birds: AudioStreamPlayer = $Birds
+@onready var chatter: AudioStreamPlayer = $Chatter
+@onready var riser: AudioStreamPlayer = $Riser
 
-var is_skipping: bool = false
-
-const SLIDES = [
-	{
-		"image": preload("res://assets/backgrounds/intro/placeholder.png"),
-		"text": "In the municipality of San Ignacio, life moves forward one day at a time."
-	},
-	{
-		"image": preload("res://assets/backgrounds/intro/placeholder.png"),
-		"text": "As the community grows, so does the need for accessible and reliable public services."
-	},
-	{
-		"image": preload("res://assets/backgrounds/intro/placeholder.png"),
-		"text": "At MASA, countless citizens arrive each day, seeking assistance and opportunities."
-	},
-	{
-		"image": preload("res://assets/backgrounds/intro/placeholder.png"),
-		"text": "You have been appointed as the newest Public Service Officer."
-	},
-	{
-		"image": preload("res://assets/backgrounds/intro/placeholder.png"),
-		"text": "Your first day begins. Every application is a responsibility. Every decision matters."
-	}
-]
+var current_caption := -1
+var typing_tween: Tween
+var leaving := false
+var riser_started := false
 
 
 func _ready() -> void:
-	skip_button.pressed.connect(_on_skip_pressed)
+	set_process(false)
+	skip_button.pressed.connect(_leave_intro)
+	intro_video.finished.connect(_leave_intro)
+	intro_video.play()
+	if intro_video.is_playing():
+		set_process(true)
+	else:
+		_leave_intro()
 
-	studio_logo.hide()
-	scene_image.hide()
-	narration_panel.hide()
-	skip_button.hide()
 
-	await play_studio_logo()
+func _process(_delta: float) -> void:
+	var time := intro_video.stream_position
+	studio_logo.visible = time < LOGO_DURATION
+	_update_caption(time)
+	_mix_ambience(street, time, 3.6, 11.6, 0.0, -4.0)
+	_mix_ambience(birds, time, 10.3, 15.9, 0.75, -2.0)
+	_mix_ambience(chatter, time, 14.9, 22.4, 0.0, 3.0)
+	if not riser_started and time >= riser_time:
+		riser_started = true
+		if riser.stream:
+			riser.play()
+	fade_overlay.color.a = smoothstep(MENU_FADE_START, MENU_FADE_START + MENU_FADE_DURATION, time)
 
-	if is_skipping:
+
+func _update_caption(time: float) -> void:
+	var next_caption := -1
+	for index in range(mini(caption_times.size(), captions.size())):
+		if time >= caption_times[index]:
+			next_caption = index
+	if next_caption == current_caption:
 		return
 
-	skip_button.show()
-
-	await play_intro()
-
-
-# INDIEGO SPLASH SCREEN
-
-func play_studio_logo() -> void:
-	studio_logo.show()
-	studio_logo.modulate.a = 0.0
-
-	# Fade in
-	var fade_in = create_tween()
-	fade_in.tween_property(
-		studio_logo, "modulate:a", 1.0, FADE_DURATION
-	)
-	await fade_in.finished
-
-	# Hold logo
-	await get_tree().create_timer(
-		LOGO_DURATION - FADE_DURATION * 2
-	).timeout
-
-	# Fade out
-	var fade_out = create_tween()
-	fade_out.tween_property(
-		studio_logo, "modulate:a", 0.0, FADE_DURATION
-	)
-	await fade_out.finished
-
-	studio_logo.hide()
+	current_caption = next_caption
+	if typing_tween:
+		typing_tween.kill()
+	narration_panel.visible = current_caption >= 0
+	if current_caption >= 0:
+		narration_text.text = captions[current_caption]
+		narration_text.visible_ratio = 0.0
+		typing_tween = create_tween()
+		var typing_time := minf(narration_text.get_total_character_count() * TYPEWRITER_SPEED, 1.9)
+		typing_tween.tween_property(narration_text, "visible_ratio", 1.0, typing_time)
 
 
-# OPENING CINEMATIC
-
-func play_intro() -> void:
-	scene_image.show()
-	narration_panel.show()
-
-	for slide in SLIDES:
-		if is_skipping:
-			return
-
-		await play_slide(slide)
-
-	go_to_main_menu()
-
-
-# INDIVIDUAL SLIDE
-
-func play_slide(slide: Dictionary) -> void:
-	scene_image.texture = slide["image"]
-	narration_text.text = slide["text"]
-	narration_text.visible_characters = 0
-
-	scene_image.modulate.a = 0.0
-	narration_panel.modulate.a = 0.0
-
-	var duration: float = slide.get("duration", DEFAULT_DURATION)
-
-	# Fade in
-	var fade_in = create_tween().set_parallel(true)
-
-	fade_in.tween_property(
-		scene_image, "modulate:a", 1.0, FADE_DURATION
-	)
-
-	fade_in.tween_property(
-		narration_panel, "modulate:a", 1.0, FADE_DURATION
-	)
-
-	# Typewriter narration
-	var character_count = narration_text.get_total_character_count()
-
-	var typing_duration = minf(
-		character_count * TYPEWRITER_SPEED,
-		duration - FADE_DURATION * 2
-	)
-
-	var typing_tween = create_tween()
-
-	typing_tween.tween_property(
-		narration_text,
-		"visible_characters",
-		character_count,
-		typing_duration
-	)
-
-	# Wait before fading out
-	await get_tree().create_timer(
-		duration - FADE_DURATION
-	).timeout
-
-	if is_skipping:
+func _mix_ambience(player: AudioStreamPlayer, time: float, start: float, end: float, offset: float, gain: float) -> void:
+	if time < start or time >= end:
+		if player.playing:
+			player.stop()
 		return
-
-	# Fade out
-	var fade_out = create_tween().set_parallel(true)
-
-	fade_out.tween_property(
-		scene_image, "modulate:a", 0.0, FADE_DURATION
-	)
-
-	fade_out.tween_property(
-		narration_panel, "modulate:a", 0.0, FADE_DURATION
-	)
-
-	await fade_out.finished
+	var blend := smoothstep(start, start + 0.7, time) * (1.0 - smoothstep(end - 1.0, end, time))
+	player.volume_db = gain + linear_to_db(maxf(blend, 0.001))
+	if not player.playing:
+		player.play(offset + time - start)
 
 
-# SKIP BUTTON
-
-func _on_skip_pressed() -> void:
-	go_to_main_menu()
-
-
-# SCENE TRANSITION
-
-func go_to_main_menu() -> void:
-	if is_skipping:
+func _leave_intro() -> void:
+	if leaving:
 		return
-
-	is_skipping = true
-
-	get_tree().change_scene_to_file(MAIN_MENU)
+	leaving = true
+	set_process(false)
+	skip_button.disabled = true
+	if fade_overlay.color.a < 1.0:
+		var fade := create_tween().set_parallel(true)
+		fade.tween_property(fade_overlay, "color:a", 1.0, SKIP_FADE_DURATION)
+		for player: AudioStreamPlayer in [street, birds, chatter, riser]:
+			if player.playing:
+				fade.tween_property(player, "volume_db", -60.0, SKIP_FADE_DURATION)
+		await fade.finished
+	intro_video.stop()
+	var menu = (load(MAIN_MENU) as PackedScene).instantiate()
+	menu.fade_in_on_open = true
+	get_tree().change_scene_to_node.call_deferred(menu)
