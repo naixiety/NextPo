@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" uid="uid://v2kioenysc6" path="res://themes/main_theme.tres" id="1_8v2mj"]
 [ext_resource type="Script" uid="uid://duibvcxstq2tr" path="res://scenes/menus/credits.gd" id="2_yrcfj"]
-[ext_resource type="Texture2D" uid="uid://d03vxqvfalc0g" path="res://assets/backgrounds/bg_main_menu.png" id="3_3v88c"]
+[ext_resource type="PackedScene" path="res://scenes/menus/menu_wallpaper.tscn" id="3_3v88c"]
 [ext_resource type="FontFile" uid="uid://btn4rtm468ovv" path="res://fonts/AchielloStamp-Regular.otf" id="4_jrylb"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1p6qo"]
@@ -37,17 +37,8 @@ grow_vertical = 2
 theme = ExtResource("1_8v2mj")
 script = ExtResource("2_yrcfj")
 
-[node name="Background" type="TextureRect" parent="." unique_id=1387820952]
+[node name="Background" parent="." unique_id=1387820952 instance=ExtResource("3_3v88c")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("3_3v88c")
-expand_mode = 3
-stretch_mode = 6
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=381684617]
 layout_mode = 1
