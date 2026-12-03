@@ -88,7 +88,7 @@ var exception_pending := false
 var exception_timer_was_paused := false
 var arcade := ArcadeRun.new()
 var arcade_hud: Label
-var arcade_notice := "Call the next applicant to begin."
+var arcade_notice := ""
 var arcade_end_reason := "Time is up."
 var return_visit: Dictionary = {}
 
@@ -349,7 +349,9 @@ func _show_clock(seconds_left: float) -> void:
 		var seconds := maxi(0, ceili(seconds_left))
 		shift_clock.text = "%02d:%02d" % [floori(seconds / 60.0), seconds % 60]
 		if is_instance_valid(arcade_hud):
-			arcade_hud.text = "%s  |  SCORE %d  |  LEVEL %d  |  CITATIONS %d/%d\n%s" % [shift_clock.text, arcade.score(), arcade.tier(), arcade.citations, ArcadeRun.STRIKE_LIMIT, arcade_notice]
+			arcade_hud.text = "%s  |  SCORE %d  |  LEVEL %d  |  CITATIONS %d/%d" % [shift_clock.text, arcade.score(), arcade.tier(), arcade.citations, ArcadeRun.STRIKE_LIMIT]
+			if not arcade_notice.is_empty():
+				arcade_hud.text += "\n" + arcade_notice
 		return
 	var shift_progress := 1.0 - clampf(seconds_left / shift_seconds, 0.0, 1.0)
 	var hour := floori(lerpf(OPENING_HOUR, CLOSING_HOUR, shift_progress))
@@ -560,7 +562,7 @@ func spawn_citizen() -> void:
 	if GameManager.is_arcade_mode():
 		if not shift_closing:
 			document_desk.show_packet(current_case, current_citizen)
-			arcade_notice = "Inspect the packet. Correct decisions add 5 seconds."
+			arcade_notice = ""
 		else:
 			_complete_arcade()
 	elif GameManager.is_story_mode():
