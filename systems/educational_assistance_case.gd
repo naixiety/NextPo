@@ -4,10 +4,12 @@ const ApplicationCase = preload("res://systems/application_case.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
 
 const SERVICE := "Educational Assistance"
-const REQUIRED_DOCUMENTS := ["application_form", "government_id", "school_certification"]
+const REQUIRED_DOCUMENTS := ["application_form", "government_id", "school_certification", "student_id"]
 const RULES := {
-	"educational_packet": "Required: Application Form, Government ID, and School Certification.",
-	"student_name": "The student name on the School Certification must match the applicant’s ID.",
+	"educational_packet": "Required: Application Form, Government ID, School Certification, and Student ID.",
+	"student_name": "The student name on the School Certification must match the Government ID.",
+	"student_id_identity": "The name on the Student ID must match the Government ID.",
+	"student_id_details": "The student number and program on the Student ID must match the School Certification.",
 	"school_signature": "The School Certification must be signed by the registrar.",
 	"education_amount": "The requested amount must be positive and must not exceed the unpaid tuition balance on the School Certification.",
 }
@@ -55,7 +57,14 @@ static func dilemma_case(rng: RandomNumberGenerator, shift_date: int) -> Diction
 
 static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[String]:
 	var violations := ApplicationCase.shared_violations(applicant, shift_date, REQUIRED_DOCUMENTS, "educational_packet")
-	if applicant["required_documents"].has("school_certification"):
+	var documents: Array = applicant["required_documents"]
+	if documents.has("student_id"):
+		if documents.has("government_id") and ApplicationCase.document_field(applicant, "student_id", "applicant_name") != ApplicationCase.document_field(applicant, "government_id", "applicant_name"):
+			violations.append("student_id_identity")
+		if documents.has("school_certification"):
+			if ApplicationCase.document_field(applicant, "student_id", "student_number") != applicant["student_number"] or ApplicationCase.document_field(applicant, "student_id", "program") != applicant["program"]:
+				violations.append("student_id_details")
+	if documents.has("school_certification"):
 		if applicant["student_name"] != ApplicationCase.document_field(applicant, "government_id", "applicant_name"):
 			violations.append("student_name")
 		if not applicant["school_certification_signed"]:

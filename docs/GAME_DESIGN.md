@@ -15,7 +15,7 @@ Story includes Medical Assistance, Educational Assistance, Business Permit, and 
 
 Medical Assistance is the first playable service. It requires an Application Form, Government ID, Medical Certificate, and Hospital Bill. The prototype varies the applicant, certificate condition, and municipal records across calls.
 
-Educational Assistance is introduced on the first call of Day 2. It requires an Application Form, Government ID, and School Certification. The student name must match the ID, and the registrar must sign the certification. Cases can contain a wrong student name or a blank signature line.
+Educational Assistance is introduced on the first call of Day 2. It requires an Application Form, Government ID, School Certification, and Student ID. Both school document names must match the Government ID. The Student ID number and program must match the School Certification, and the registrar must sign the certification. Missing or mismatched school documents are possible; Miguel retains only the missing signature.
 
 Business Permit is introduced on the first call of Day 3. The first pass covers routine renewals using an Application Form, Government ID, and the previous Business Permit. The permit must still be valid, carry the mayor's signature, name the applicant as owner, and match the business name and type on the form.
 

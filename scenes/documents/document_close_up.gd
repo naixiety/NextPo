@@ -6,8 +6,17 @@ signal document_opened(document_id: String)
 
 const UNSIGNED_CERTIFICATE = preload("res://assets/documents/base/medical_nosign.png")
 const UNSIGNED_PERMIT = preload("res://assets/documents/base/buspermit_nosign.png")
-const TEAR = preload("res://assets/documents/defects/paper_tear_1.png")
-const STAIN = preload("res://assets/documents/defects/stain_1.png")
+const TEARS := [
+	preload("res://assets/documents/defects/paper_tear_1.png"),
+	preload("res://assets/documents/defects/paper_tear_2.png"),
+	preload("res://assets/documents/defects/paper_tear_3.png"),
+]
+const STAINS := [
+	preload("res://assets/documents/defects/stain_1.png"),
+	preload("res://assets/documents/defects/stain_2.png"),
+	preload("res://assets/documents/defects/stain_3.png"),
+	preload("res://assets/documents/defects/stain_4.png"),
+]
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
 const DocumentComparison = preload("res://scenes/documents/document_comparison.gd")
 const ApplicationCase = preload("res://systems/application_case.gd")
@@ -90,6 +99,12 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(applicant["id_number"], 838, 770)
 			_write("15 Jan 2024", 865, 851)
 			_write(StoryCalendar.format_date(applicant["id_expiry"]), 982, 933)
+		"student_id":
+			# The supplied 591 x 1004 artwork has a white portrait area and cream labels.
+			DocumentPortrait.add_layers(paper, appearance, Rect2(88, 149, 415, 415))
+			_write_student_field(name_text, 145, 663, 410)
+			_write_student_field(ApplicationCase.document_field(applicant, document_id, "student_number"), 222, 720, 333)
+			_write_student_field(ApplicationCase.document_field(applicant, document_id, "program"), 183, 778, 372)
 		"medical_certificate":
 			var defects: Array = applicant["medical_certificate_defects"]
 			if defects.has("missing_signature"):
@@ -129,7 +144,7 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 	# Add damage before fitting and capturing the comparison snapshot.
 	_draw_document_damage(ApplicationCase.damage_for(applicant, document_id))
 	_set_decision_controls()
-	is_id = document_id == "government_id"
+	is_id = document_id in ["government_id", "student_id"]
 	overlay.show()
 	_update_drag_feedback()
 	_fit_paper()
@@ -327,6 +342,21 @@ func _write(value: String, x: float, center_y: float, font: Font = DOCUMENT_FONT
 	field.position = Vector2(x, center_y - field.get_minimum_size().y * 0.5)
 
 
+func _write_student_field(value: String, x: float, center_y: float, max_width: float) -> void:
+	var field := Label.new()
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_theme_color_override("font_color", Color("#fff1d6"))
+	field.add_theme_font_override("font", DOCUMENT_FONT)
+	var font_size := 30
+	field.add_theme_font_size_override("font_size", font_size)
+	field.text = value
+	while font_size > 16 and field.get_minimum_size().x > max_width:
+		font_size -= 1
+		field.add_theme_font_size_override("font_size", font_size)
+	paper.add_child(field)
+	field.position = Vector2(x, center_y - field.get_minimum_size().y * 0.5)
+
+
 func _write_registrar_signature(signed: bool) -> void:
 	_write("Registrar signature", 88, 1921)
 	var line := ColorRect.new()
@@ -349,15 +379,15 @@ func _draw_document_damage(damage: Dictionary) -> void:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	if damage.get("kind") == "tear":
-		art.texture = TEAR
-		# Existing tear is a full-page overlay; mirror its edge/corner placement.
+		art.texture = TEARS[clampi(int(damage.get("variant", 0)), 0, TEARS.size() - 1)]
+		# Mirror the selected full-page tear overlay's edge/corner placement.
 		art.flip_h = placement % 2 == 1
 		art.flip_v = placement >= 2
 		paper.add_child(art)
 		art.position = Vector2.ZERO
 		art.size = art_size
 	else:
-		art.texture = STAIN
+		art.texture = STAINS[clampi(int(damage.get("variant", 0)), 0, STAINS.size() - 1)]
 		# Keep stains within the paper and modest enough to read the underlying text.
 		var stain_size := art_size * Vector2(0.29, 0.31)
 		var origin := Vector2(0.05 if placement % 2 == 0 else 0.66, 0.06 if placement < 2 else 0.63)

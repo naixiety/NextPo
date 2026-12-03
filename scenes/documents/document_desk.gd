@@ -10,6 +10,7 @@ const ID_HEIGHT := 80.0
 const BASE_ART := {
 	"application_form": preload("res://assets/documents/base/application_form.png"),
 	"government_id": preload("res://assets/documents/base/id_card.png"),
+	"student_id": preload("res://assets/documents/base/student_id.png"),
 	"medical_certificate": preload("res://assets/documents/base/medical.png"),
 	"hospital_bill": preload("res://assets/documents/base/hospital_bill.png"),
 	"school_certification": preload("res://assets/documents/base/educational.png"),
@@ -21,6 +22,7 @@ const START_POSITIONS := {
 	"medical_certificate": Vector2(960, 380),
 	"hospital_bill": Vector2(1160, 325),
 	"school_certification": Vector2(960, 380),
+	"student_id": Vector2(1190, 440),
 	"business_permit": Vector2(960, 380),
 }
 const PASS_THROUGH := Vector2(960, -48)
@@ -59,6 +61,8 @@ func show_packet(new_applicant: Dictionary, new_appearance: Dictionary) -> void:
 		paper.mouse_force_pass_scroll_events = true
 		paper.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var display_height := ID_HEIGHT if document_id == "government_id" else PAPER_HEIGHT
+		if document_id == "student_id":
+			display_height = 150.0
 		paper.size = paper.texture.get_size() * (display_height / paper.texture.get_size().y)
 		paper.position = START_POSITIONS[document_id]
 		add_child(paper)

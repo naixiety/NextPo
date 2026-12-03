@@ -6,8 +6,10 @@ const StoryCalendar = preload("res://systems/story_calendar.gd")
 
 # Each row gives the percentage of valid and one-discrepancy cases. The rest have two.
 const DIFFICULTY := [Vector2i(75, 25), Vector2i(65, 30), Vector2i(60, 30), Vector2i(55, 30), Vector2i(50, 30)]
-# One damage violation in 30% of invalid randomized cases (never an extra defect).
-const DAMAGE_CHANCE := 0.30
+# One damage violation in 45% of invalid randomized cases (never an extra defect).
+const DAMAGE_CHANCE := 0.45
+const TEAR_VARIANTS := 3
+const STAIN_VARIANTS := 4
 const PACKET_RULES := {
 	"Medical Assistance": "required_packet",
 	"Educational Assistance": "educational_packet",
@@ -29,7 +31,7 @@ static func assign(applicant: Dictionary, day: int, shift_date: int, rng: Random
 		"Medical Assistance":
 			candidates.append_array(["certificate_signature", "medical_identity", "medical_amount"])
 		"Educational Assistance":
-			candidates.append_array(["student_name", "school_signature", "education_amount"])
+			candidates.append_array(["student_name", "student_id_identity", "student_id_details", "school_signature", "education_amount"])
 		"Business Permit":
 			candidates.append_array(["permit_owner", "permit_business", "permit_signature", "permit_expiry"])
 		"Municipal Clearance":
@@ -58,12 +60,14 @@ static func _assign_damage(applicant: Dictionary, rng: RandomNumberGenerator) ->
 	var kind := "tear" if rng.randi_range(0, 1) == 0 else "stain"
 	var targets: Array[String] = []
 	for document_id: String in applicant["required_documents"]:
-		if kind == "stain" or document_id != "government_id":
+		if kind == "stain" or document_id not in ["government_id", "student_id"]:
 			targets.append(document_id)
 	# Every implemented service has an application form, so the list is nonempty.
 	var target_id: String = targets[rng.randi_range(0, targets.size() - 1)]
+	var variant_count := TEAR_VARIANTS if kind == "tear" else STAIN_VARIANTS
 	applicant["document_damage"][target_id] = {
 		"kind": kind, "placement": rng.randi_range(0, 3),
+		"variant": rng.randi_range(0, variant_count - 1),
 	}
 
 
@@ -110,6 +114,18 @@ static func _apply(applicant: Dictionary, rule: String, shift_date: int, rng: Ra
 			applicant["medical_certificate_defects"].append("missing_signature")
 		"student_name":
 			applicant["student_name"] = _different_name(applicant["applicant_name"])
+		"student_id_identity", "student_id_details":
+			# Merge independent overrides so two discrepancies cannot erase each other.
+			var fields: Dictionary = applicant["document_fields"]
+			var card: Dictionary = fields.get("student_id", {})
+			if rule == "student_id_identity":
+				card["applicant_name"] = _different_name(applicant["applicant_name"])
+			elif rng.randi_range(0, 1) == 0:
+				var number: String = applicant["student_number"]
+				card["student_number"] = number.substr(0, number.length() - 1) + ("1" if number.ends_with("0") else "0")
+			else:
+				card["program"] = "BS Education" if applicant["program"] != "BS Education" else "BS Information Technology"
+			fields["student_id"] = card
 		"school_signature":
 			applicant["school_certification_signed"] = false
 		"permit_owner":
@@ -183,6 +199,10 @@ static func _describe(applicant: Dictionary, date: int, service: GDScript, rule:
 			return "Medical Certificate: physician's signature is missing."
 		"student_name":
 			return "School Certification: %s. Government ID: %s." % [applicant["student_name"], ApplicationCase.document_field(applicant, "government_id", "applicant_name")]
+		"student_id_identity":
+			return "Student ID: %s. Government ID: %s." % [ApplicationCase.document_field(applicant, "student_id", "applicant_name"), ApplicationCase.document_field(applicant, "government_id", "applicant_name")]
+		"student_id_details":
+			return "Student ID: %s / %s. School Certification: %s / %s." % [ApplicationCase.document_field(applicant, "student_id", "student_number"), ApplicationCase.document_field(applicant, "student_id", "program"), applicant["student_number"], applicant["program"]]
 		"school_signature":
 			return "School Certification: registrar's signature is missing."
 		"permit_owner":

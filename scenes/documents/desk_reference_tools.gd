@@ -12,6 +12,7 @@ const StoryServices = preload("res://systems/story_services.gd")
 const GENERAL_SECTION := "All applications"
 const DOCUMENT_NAMES := {
 	"government_id": "Government ID",
+	"student_id": "Student ID",
 	"business_permit": "Previous Business Permit",
 }
 const BOOKMARK_TITLES := {
@@ -30,7 +31,9 @@ const REASON_CAPTIONS := {
 	"medical_identity": "Patient identity mismatch",
 	"medical_amount": "Invalid medical assistance amount",
 	"educational_packet": "Missing required documents",
-	"student_name": "Student name mismatch",
+	"student_name": "School Certification name mismatch",
+	"student_id_identity": "Student ID name mismatch",
+	"student_id_details": "Student ID number or program mismatch",
 	"school_signature": "Missing registrar signature",
 	"education_amount": "Invalid tuition assistance amount",
 	"business_packet": "Missing required documents",

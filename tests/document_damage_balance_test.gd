@@ -19,6 +19,7 @@ func _initialize() -> void:
 	var generator := FakeCitizenGenerator.new()
 	var appearance := {"body": "applicant", "hair": "original", "clothes": "original"}
 	var seen_documents := {}
+	var seen_variants := {}
 	for day in range(1, 6):
 		var date := Calendar.date_for_day(day)
 		var counts := [0, 0, 0]
@@ -42,9 +43,13 @@ func _initialize() -> void:
 				_check(applicant["required_documents"].has(document_id), "Damage on a missing paper")
 				_check(int(damage["placement"]) in [0, 1, 2, 3], "Bad placement")
 				seen_documents[document_id] = true
+				var variant: int = damage.get("variant", -1)
+				var variant_count := Evidence.TEAR_VARIANTS if damage["kind"] == "tear" else Evidence.STAIN_VARIANTS
+				_check(variant >= 0 and variant < variant_count, "Invalid damage variant")
+				seen_variants["%s:%d" % [damage["kind"], variant]] = true
 				if damage["kind"] == "tear":
 					tears += 1
-					_check(document_id != "government_id", "Torn plastic ID")
+					_check(document_id not in ["government_id", "student_id"], "Torn plastic ID")
 				else:
 					stains += 1
 					_check(damage["kind"] == "stain", "Unknown damage kind")
@@ -56,10 +61,11 @@ func _initialize() -> void:
 		var invalid: int = counts[1] + counts[2]
 		_check(absf(float(counts[0]) / 2000.0 - float(weights.x) / 100.0) < 0.04, "Valid rate drift")
 		_check(absf(float(counts[1]) / 2000.0 - float(weights.y) / 100.0) < 0.04, "Single violation rate drift")
-		_check(absf(float(tears + stains) / float(maxi(invalid, 1)) - 0.30) < 0.08, "Physical damage rate drift")
+		_check(absf(float(tears + stains) / float(maxi(invalid, 1)) - Evidence.DAMAGE_CHANCE) < 0.08, "Physical damage rate drift")
 		print("Day %d: valid/single/double %s; tears=%d stains=%d" % [day, counts, tears, stains])
-	for id in ["application_form", "government_id", "medical_certificate", "hospital_bill", "school_certification", "business_permit"]:
+	for id in ["application_form", "government_id", "medical_certificate", "hospital_bill", "school_certification", "business_permit", "student_id"]:
 		_check(seen_documents.has(id), "Damage never seen on " + id)
+	_check(seen_variants.size() == Evidence.TEAR_VARIANTS + Evidence.STAIN_VARIANTS, "Not all damage art variants generated")
 	var legacy := {"medical_certificate_defects": ["tear"]}
 	_check(Cases.damage_for(legacy, "medical_certificate").get("kind") == "tear", "Legacy medical damage lost")
 	_check(Cases.damage_for({"medical_certificate_defects": ["missing_signature"]}, "medical_certificate").is_empty(), "Signature treated as damage")

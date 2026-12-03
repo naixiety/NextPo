@@ -15,7 +15,7 @@ const SHADE := Color(0.06, 0.05, 0.05, 0.45)
 const OUTLINE := Color(1.0, 0.89, 0.61, 0.85)
 const SECONDS_PER_LETTER := 0.018
 const SERVICE_BRIEFINGS := {
-	"Educational Assistance": "The college released its tuition assessments. We’re taking Educational Assistance requests alongside medical ones. Open the rulebook to see what the registrar must sign.",
+	"Educational Assistance": "The college released its tuition assessments. We’re taking Educational Assistance requests alongside medical ones. Open the rulebook to check the Student ID and what the registrar must sign.",
 	"Business Permit": "The licensing desk sent us routine permit renewals. Open the Business Permit rules to see what makes the old permit valid and what has to match.",
 	"Municipal Clearance": "Local employers need paperwork before the weekend, so Municipal Clearance opens today. Open the rulebook to see which papers to check and what the form must state.",
 }
