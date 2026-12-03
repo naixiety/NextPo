@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 SaveManager="*uid://8picojqg1xrg"
 GameManager="*uid://dxekuejeovnyf"
 SoundManager="*res://systems/sound_manager.gd"
+GameCursor="*res://systems/game_cursor.gd"
 
 [display]
 

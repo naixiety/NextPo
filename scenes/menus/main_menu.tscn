@@ -59,19 +59,23 @@ alignment = 1
 [node name="PlayButton" type="Button" parent="CenterContainer/MenuContent/MenuButtons" unique_id=700122584]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
+mouse_default_cursor_shape = 2
 text = "PLAY"
 
 [node name="HelpButton" type="Button" parent="CenterContainer/MenuContent/MenuButtons" unique_id=1645403023]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
+mouse_default_cursor_shape = 2
 text = "HELP"
 
 [node name="CreditsButton" type="Button" parent="CenterContainer/MenuContent/MenuButtons" unique_id=361560774]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
+mouse_default_cursor_shape = 2
 text = "CREDITS"
 
 [node name="ExitButton" type="Button" parent="CenterContainer/MenuContent/MenuButtons" unique_id=791326372]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
+mouse_default_cursor_shape = 2
 text = "EXIT"
