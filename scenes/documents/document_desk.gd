@@ -1,6 +1,6 @@
 extends Control
 
-signal paper_dragged
+signal paper_dragged(document_id: String)
 signal paper_selected(document_id: String)
 
 const DESK_SIZE := Vector2(1920, 1080)
@@ -13,6 +13,7 @@ const BASE_ART := {
 	"medical_certificate": preload("res://assets/documents/base/medical.png"),
 	"hospital_bill": preload("res://assets/documents/base/hospital_bill.png"),
 	"school_certification": preload("res://assets/documents/base/educational.png"),
+	"business_permit": preload("res://assets/documents/base/buspermit.png"),
 }
 const START_POSITIONS := {
 	"application_form": Vector2(365, 380),
@@ -20,6 +21,7 @@ const START_POSITIONS := {
 	"medical_certificate": Vector2(960, 380),
 	"hospital_bill": Vector2(1160, 325),
 	"school_certification": Vector2(960, 380),
+	"business_permit": Vector2(960, 380),
 }
 const PASS_THROUGH := Vector2(960, -48)
 
@@ -37,7 +39,6 @@ var was_selected := false
 var dragged := false
 var inspection_enabled := true
 var drag_enabled := true
-var drag_limit := Vector2.ZERO
 var guided_document_id := ""
 var restrict_paper_input := false
 
@@ -105,7 +106,8 @@ func return_packet() -> void:
 
 
 func _on_paper_input(event: InputEvent, paper: TextureRect, document_id: String) -> void:
-	if restrict_paper_input and document_id != guided_document_id:
+	var can_inspect := not restrict_paper_input or document_id == guided_document_id
+	if not can_inspect and not drag_enabled:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -119,19 +121,15 @@ func _on_paper_input(event: InputEvent, paper: TextureRect, document_id: String)
 		elif pressed_paper == paper:
 			pressed_paper = null
 			if dragged:
-				paper_dragged.emit()
-			elif inspection_enabled and was_selected and Rect2(Vector2.ZERO, paper.size).has_point(event.position):
+				paper_dragged.emit(document_id)
+			elif inspection_enabled and can_inspect and was_selected and Rect2(Vector2.ZERO, paper.size).has_point(event.position):
 				close_up.open_document(document_id, paper.texture, applicant, appearance)
 		paper.accept_event()
 	elif event is InputEventMouseMotion and pressed_paper == paper and drag_enabled:
 		var pointer: Vector2 = paper.position + event.position
 		dragged = dragged or pointer.distance_to(press_position) >= DRAG_THRESHOLD
 		if dragged:
-			var new_position := (pointer - drag_offset).clamp(Vector2(0, 140), DESK_SIZE - paper.size)
-			if drag_limit != Vector2.ZERO:
-				var origin: Vector2 = START_POSITIONS[document_id]
-				new_position = new_position.clamp(origin - drag_limit, origin + drag_limit)
-			paper.position = new_position
+			paper.position = (pointer - drag_offset).clamp(Vector2(0, 140), DESK_SIZE - paper.size)
 		paper.accept_event()
 
 

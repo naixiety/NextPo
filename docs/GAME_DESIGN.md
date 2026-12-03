@@ -11,15 +11,19 @@ Next Po! is a public service desk simulation by IndieGo, built in Godot 4. The p
 
 ### Services and documents
 
-The planned services are Medical Assistance, Educational Assistance, Business Permit, and Municipal Clearance.
+Story includes Medical Assistance, Educational Assistance, Business Permit, and Municipal Clearance.
 
 Medical Assistance is the first playable service. It requires an Application Form, Government ID, Medical Certificate, and Hospital Bill. The prototype varies the applicant, certificate condition, and municipal records across calls.
 
-Educational Assistance is introduced on the first call of Day 2. It requires an Application Form, Government ID, and School Certification. The student name must match the ID, and the registrar must sign the certification. Cases can contain a wrong student name or a blank signature line. Both services appear in the randomized pool after that first Day 2 call.
+Educational Assistance is introduced on the first call of Day 2. It requires an Application Form, Government ID, and School Certification. The student name must match the ID, and the registrar must sign the certification. Cases can contain a wrong student name or a blank signature line.
 
-The planned paper documents are Application Form, Government ID, Medical Certificate, Hospital Bill, School Certification, and Business Registration. All services are for San Ignacio citizens. Click the monitor in the upper view to look up 1–4 similar or identical names, then click a name to inspect its portrait, birthday, age, registered barangay, civil status, violations, warrants, tax status, and voter status. The matching registration can be absent even when other profiles appear; zero results are also possible. A confirmed missing registration remains ineligible under the current citizenship rule; a technical failure is not evidence of missing registration. A name mismatch on the applicant's own registered record fails the identity check. Additional record fields are informational until service-specific rules are approved.
+Business Permit is introduced on the first call of Day 3. The first pass covers routine renewals using an Application Form, Government ID, and the previous Business Permit. The permit must still be valid, carry the mayor's signature, name the applicant as owner, and match the business name and type on the form.
 
-Normal lookup takes one second; occasional slow lookup takes 1.1–3 seconds. A failed lookup or simulated crash can be retried without changing the record set. Closing the panel does not interrupt a pending lookup. Day 1 tutorial uses Elena's single valid profile and no technical anomalies. Suggested initial technical anomaly rates: 8% slow, 2% failed lookup, 2% simulated crash, otherwise normal; playtest before tuning.
+Municipal Clearance is introduced on the first call of Day 4. It requires an Application Form with a stated clearance purpose, Government ID, and the matching Municipal Record. Each newly introduced service joins the earlier services in the randomized queue. All four appear on Friday.
+
+The available paper documents are Application Form, Government ID, Medical Certificate, Hospital Bill, School Certification, and Business Permit. All services require a matching record for a San Ignacio citizen. Click the monitor in the upper view to look up 1–4 similar or identical names, then click a name to inspect its portrait, birthday, age, registered barangay, civil status, violations, warrants, tax status, and voter status. A matching registration can be absent even when other profiles appear. Zero results are also possible. A confirmed missing registration is ineligible. Retry any technical failure before deciding whether a registration exists. A name mismatch on the applicant's own registered record fails the identity check. Additional record fields are informational.
+
+Normal lookup takes one second. Occasional slow lookups take 1.1–3 seconds. A failed lookup or simulated crash can be retried with the same records. Closing the panel leaves a pending lookup running. Practice cases each have one matching profile and no technical anomalies. The initial anomaly rates are 8% slow, 2% failed lookup, and 2% simulated crash.
 
 The MASA Rulebook covers all services. Its first page lists general rules for citizenship, identity, and document condition. Each service has its own page. When rejecting, the book opens to the active service and preserves selected reasons when switching to the general page. Any tear or stain makes a document invalid.
 
@@ -55,9 +59,9 @@ A rejection is justified when at least one selected rule applies and every selec
 
 After the working day, a newspaper scene shows consequences for selected applicants based on the player's decisions.
 
-Monday and Tuesday open with supervisor memos at 8AM. Monday explains the hospital referral intake. Tuesday explains that the college has released tuition assessments and the window will now accept both services.
+Each working day opens with a supervisor memo at 8AM. The midweek newspaper follows the bakery renewal and employment clearance decisions. Friday's edition closes the first week and shows total citations.
 
-Day 1 begins with an untimed office tour, followed by Elena Reyes, a fixed Medical Assistance applicant whose documents and record meet the requirements. The tour dims the scene around the part being explained and limits gameplay interactions to the active step. Supervisor prompts appear letter by letter and introduce the currently playable services. Pause and Skip tutorial remain available. Skipping goes straight to the regular shift, which still starts on the next call. The player learns the service window, speaker, clock, PC, pass-through, rulebook, and desk, then uses the real controls to process the first request. The tutorial highlights document evidence and supports an identity comparison. The player still chooses whether to approve or reject, and The San Ignacio Chronicle reports the result. F8 remains a debug shortcut for skipping.
+Day 1 begins with an untimed office tour and two Medical Assistance practice cases. The first teaches approval with a valid packet and matching Municipal Record. The second teaches rejection using an unsigned Medical Certificate. The guide explains the evidence and the correct action. Practice mistakes can be retried without citations. The clock starts on the first regular call after both cases. Pause and Skip tutorial remain available, and F8 remains a debug shortcut for skipping. The guide uses spotlights and letter-by-letter prompts, covers the real office controls, and teaches how to inspect Municipal Records and recover from a technical error.
 
 ## Unresolved design decisions
 

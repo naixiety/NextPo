@@ -8,8 +8,7 @@ signal lookup_started
 
 const MunicipalRecords = preload("res://scenes/documents/municipal_records.gd")
 const MunicipalRules = preload("res://systems/municipal_rules.gd")
-const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
-const EducationalAssistanceCase = preload("res://systems/educational_assistance_case.gd")
+const StoryServices = preload("res://systems/story_services.gd")
 const GENERAL_SECTION := "All applications"
 
 @onready var rulebook_overlay: Control = $ReferenceOverlay/RulebookOverlay
@@ -184,8 +183,8 @@ func _close_rulebook() -> void:
 
 func _build_rules() -> void:
 	_add_rule_section(GENERAL_SECTION, MunicipalRules.RULES)
-	_add_rule_section(MedicalAssistanceCase.SERVICE, MedicalAssistanceCase.RULES)
-	_add_rule_section(EducationalAssistanceCase.SERVICE, EducationalAssistanceCase.RULES)
+	for service in StoryServices.SERVICES:
+		_add_rule_section(service.SERVICE, service.RULES)
 
 
 func _add_rule_section(title: String, descriptions: Dictionary) -> void:

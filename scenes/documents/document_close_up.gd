@@ -5,6 +5,7 @@ signal rejection_requested
 signal document_opened(document_id: String)
 
 const UNSIGNED_CERTIFICATE = preload("res://assets/documents/base/medical_nosign.png")
+const UNSIGNED_PERMIT = preload("res://assets/documents/base/buspermit_nosign.png")
 const TEAR = preload("res://assets/documents/defects/paper_tear_1.png")
 const STAIN = preload("res://assets/documents/defects/stain_1.png")
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
@@ -63,8 +64,15 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(applicant["address"], 482, 997)
 			_write("—", 482, 1079)
 			_write(applicant["service"], 482, 1250)
-			_write(applicant["request_purpose"], 482, 1332)
-			_write(_pesos(applicant["amount_requested"]), 482, 1414)
+			if applicant.has("request_purpose"):
+				_write(applicant["request_purpose"], 482, 1332)
+			if applicant.has("amount_requested"):
+				_write(_pesos(applicant["amount_requested"]), 482, 1414)
+			if applicant.has("business_name"):
+				_write(applicant["business_name"], 482, 1587)
+				_write(applicant["business_type"], 482, 1668)
+			if not applicant.get("clearance_purpose", "").is_empty():
+				_write(applicant["clearance_purpose"], 482, 1748)
 		"government_id":
 			DocumentPortrait.add_layers(paper, appearance, Rect2(89, 429, 355, 355))
 			_write(name_text, 838, 451)
@@ -102,6 +110,16 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(_pesos(applicant["amount_paid"]), 450, 1323)
 			_write(_pesos(applicant["amount_requested"]), 590, 1442)
 			_write_registrar_signature(applicant["school_certification_signed"])
+		"business_permit":
+			if not applicant["permit_signed"]:
+				paper.texture = UNSIGNED_PERMIT
+			_write(applicant["permit_number"], 529, 624)
+			_write(StoryCalendar.format_date(applicant["permit_issued"]), 529, 705)
+			_write(applicant["permit_business_name"], 529, 925)
+			_write(applicant["permit_owner"], 529, 1004)
+			_write(applicant["address"], 529, 1087)
+			_write(applicant["permit_business_type"], 529, 1170)
+			_write(StoryCalendar.format_date(applicant["permit_expiry"]), 592, 1643)
 
 	_set_decision_controls()
 	is_id = document_id == "government_id"

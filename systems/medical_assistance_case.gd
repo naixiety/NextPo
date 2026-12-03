@@ -37,9 +37,10 @@ static func generate(gender: String, rng: RandomNumberGenerator, shift_date: int
 	return applicant
 
 
-static func tutorial_case(shift_date: int) -> Dictionary:
-	return {
+static func tutorial_case(shift_date: int, rejection_practice := false) -> Dictionary:
+	var applicant := {
 		"is_tutorial": true,
+		"featured_story": not rejection_practice,
 		"service": SERVICE,
 		"applicant_name": "Elena Reyes",
 		"municipal_record_name": "Elena Reyes",
@@ -57,6 +58,16 @@ static func tutorial_case(shift_date: int) -> Dictionary:
 		"request_purpose": "Hospital expenses",
 		"amount_requested": 14000,
 	}
+	if rejection_practice:
+		applicant.merge({
+			"applicant_name": "Gabriel Santos",
+			"municipal_record_name": "Gabriel Santos",
+			"medical_certificate_defects": ["missing_signature"],
+			"application_number": "MA-000002",
+			"birth_date": "07 Sep 1989",
+			"id_number": "SI-000125",
+		}, true)
+	return applicant
 
 
 static func violated_rules(applicant: Dictionary, shift_date: int) -> Array[String]:

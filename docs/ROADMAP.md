@@ -15,9 +15,9 @@ The first Medical Assistance encounter is playable in Story. Call an applicant u
 ## After the first encounter
 
 - Implemented the five-minute Story shift, closing after the active encounter, day-end autosave, and mid-day restart from the last saved day. Story returns to the menu after Day 5.
-- Implemented Monday and Tuesday morning memos, an untimed Day 1 office tour with focused evidence review, and a newspaper that branches on the first applicant's decision. Playtest the instructions, shift pacing, and newspaper timing before expanding the campaign.
-- Implemented Educational Assistance on Day 2, with a School Certification, a student name check, and a registrar signature check.
-- Add Business Permit and Municipal Clearance after approval of their document fields and rules.
-- Build the five-day campaign, public trust effects, and Arcade-specific progression after their outstanding design decisions are confirmed.
+- Implemented morning memos for all five days and an untimed Day 1 office tour with guided approval and rejection practice.
+- Added Educational Assistance on Day 2, Business Permit renewal on Day 3, and Municipal Clearance on Day 4. All four services are in the Friday queue.
+- Added branching newspaper outcomes for the bakery renewal and employment clearance, plus a Friday ending with cumulative citations.
+- Playtest campaign pacing and document readability. Public trust effects and Arcade-specific progression remain to be designed.
 
 See [unresolved design decisions](GAME_DESIGN.md#unresolved-design-decisions) for the approvals that affect these phases.
