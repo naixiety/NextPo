@@ -18,8 +18,6 @@ const MunicipalRecordGenerator = preload("res://systems/municipal_record_generat
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const StoryServices = preload("res://systems/story_services.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
-const HAPPY_EXPRESSION = preload("res://assets/characters/expressions/happy.PNG")
-const SAD_EXPRESSION = preload("res://assets/characters/expressions/sad.PNG")
 const TUTORIAL_APPEARANCE := {
 	"gender": "female",
 	"body": preload("res://assets/characters/bodies/female_warm.PNG"),
@@ -41,7 +39,7 @@ const REJECTION_PRACTICE_APPEARANCE := {
 
 @onready var camera: Camera2D = $Camera2D
 @onready var citizen = $Citizen
-@onready var speaker_button: Button = $SpeakerButton
+@onready var speaker_button = $SpeakerButton
 @onready var speaker_announcement: Label = $SpeakerAnnouncement
 @onready var document_desk = $DocumentDesk
 @onready var citation_popup: AcceptDialog = $CitationPopup
@@ -52,6 +50,7 @@ const REJECTION_PRACTICE_APPEARANCE := {
 @onready var day_summary = %DaySummary
 @onready var day_one_guide = %DayOneGuide
 @onready var morning_memo = %MorningMemo
+@onready var decision_dialogue = $ShiftUI/DecisionDialogue
 @onready var pause_menu = $PauseMenu
 
 enum View { CITIZEN, DESK }
@@ -67,6 +66,7 @@ var case_rng := RandomNumberGenerator.new()
 var is_transitioning: bool = false
 var is_submitting := false
 var shift_closing := false
+var service_briefing := false
 var shift_date: int
 var applications_processed := 0
 var applicants_called := 0
@@ -92,34 +92,59 @@ func _ready() -> void:
 	pause_menu.quit_requested.connect(_return_to_menu)
 	day_one_guide.skip_requested.connect(_skip_tutorial)
 	morning_memo.window_opened.connect(_on_window_opened)
+	document_desk.reference_tools.rulebook_overlay.visibility_changed.connect(_on_rulebook_visibility_changed)
+	decision_dialogue.reaction_started.connect(citizen.set_expression)
 	set_process(false)
 
 	if GameManager.is_arcade_mode():
 		await spawn_citizen()
 	else:
+		speaker_button.disabled = true
 		starting_citations = SaveManager.citations
 		shift_date = StoryCalendar.date_for_day(SaveManager.current_day)
 		shift_date_label.text = StoryCalendar.format_date(shift_date, true)
 		shift_date_label.show()
 		shift_clock.show()
 		_show_clock(shift_seconds)
-		morning_memo.present(SaveManager.current_day, shift_date_label.text)
-		speaker_button.disabled = morning_memo.visible
+		var introduced := StoryServices.introduced_on_day(SaveManager.current_day)
+		if SaveManager.current_day > 1 and introduced != null:
+			switch_view(View.DESK)
+			service_briefing = true
+			document_desk.reference_tools.reading_start_page = introduced.SERVICE
+			day_one_guide.begin_service_briefing(document_desk, introduced.SERVICE)
+		else:
+			morning_memo.present(SaveManager.current_day, shift_date_label.text)
+
+
+func _on_rulebook_visibility_changed() -> void:
+	if not service_briefing:
+		return
+	var reference_tools = document_desk.reference_tools
+	if reference_tools.is_rulebook_open():
+		day_one_guide.show_service_rules()
+	else:
+		service_briefing = false
+		reference_tools.reading_start_page = reference_tools.GENERAL_SECTION
+		day_one_guide.end_service_briefing()
+		switch_view(View.CITIZEN)
+		_on_window_opened()
 
 
 func _on_window_opened() -> void:
 	speaker_button.disabled = false
+	speaker_button.set_hinting(true)
 	if SaveManager.current_day == 1:
 		day_one_guide.begin(speaker_button, document_desk, StoryCalendar.format_date(shift_date))
 
 
 func _on_speaker_pressed() -> void:
-	if not GameManager.is_story_mode() or morning_memo.visible or shift_closing or is_transitioning or not current_citizen.is_empty():
+	if not GameManager.is_story_mode() or speaker_button.disabled or shift_closing or is_transitioning or not current_citizen.is_empty():
 		return
 	if not day_one_guide.can_call():
 		return
 
 	speaker_button.disabled = true
+	speaker_button.set_hinting(false)
 	day_one_guide.on_call_started()
 	if shift_timer.is_stopped() and not day_one_guide.active:
 		day_one_guide.hide()
@@ -132,6 +157,7 @@ func _on_speaker_pressed() -> void:
 		await _finish_tutorial_skip()
 		return
 	speaker_button.disabled = shift_closing or not current_citizen.is_empty()
+	speaker_button.set_hinting(not speaker_button.disabled)
 	if shift_closing and current_citizen.is_empty():
 		_complete_shift()
 
@@ -159,6 +185,7 @@ func _finish_tutorial_skip() -> void:
 		await dismiss_story_applicant()
 	switch_view(View.CITIZEN)
 	day_one_guide.show_shift_start_message()
+	speaker_button.set_hinting(not speaker_button.disabled)
 
 
 func _approve_application() -> void:
@@ -198,8 +225,9 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 	switch_view(View.CITIZEN)
 	await document_desk.return_packet()
 
-	citizen.set_expression(HAPPY_EXPRESSION if approved else SAD_EXPRESSION)
-	await get_tree().create_timer(0.65, false).timeout
+	shift_timer.paused = true
+	await decision_dialogue.play(approved, reasons, violations, applications_processed)
+	shift_timer.paused = false
 	await citizen.depart()
 
 	if not error.is_empty():
@@ -217,6 +245,7 @@ func _finish_story_applicant(completed_practice := false) -> void:
 	is_transitioning = false
 	if completed_practice and not day_one_guide.rejection_practice:
 		speaker_button.disabled = false
+		speaker_button.set_hinting(true)
 		day_one_guide.begin_rejection_practice()
 		return
 	day_one_guide.finish()
@@ -224,6 +253,7 @@ func _finish_story_applicant(completed_practice := false) -> void:
 		_complete_shift()
 	else:
 		speaker_button.disabled = false
+		speaker_button.set_hinting(true)
 		if completed_practice:
 			day_one_guide.show_shift_start_message()
 
@@ -247,6 +277,7 @@ func _on_closing_time() -> void:
 	set_process(false)
 	_show_clock(0.0)
 	speaker_button.disabled = true
+	speaker_button.set_hinting(false)
 	if is_transitioning or not current_citizen.is_empty():
 		closing_notice.show()
 	else:
@@ -324,7 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func switch_view(new_view: View) -> void:
 
-	if morning_memo.visible or current_view == new_view or document_desk.blocks_camera():
+	if morning_memo.visible or service_briefing or current_view == new_view or document_desk.blocks_camera():
 		return
 	if not day_one_guide.can_change_view(new_view == View.DESK):
 		return

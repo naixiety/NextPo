@@ -25,7 +25,7 @@ The available paper documents are Application Form, Government ID, Medical Certi
 
 Normal lookup takes one second. Occasional slow lookups take 1.1–3 seconds. A failed lookup or simulated crash can be retried with the same records. Closing the panel leaves a pending lookup running. Practice cases each have one matching profile and no technical anomalies. The initial anomaly rates are 8% slow, 2% failed lookup, and 2% simulated crash.
 
-The MASA Rulebook opens to general rules for citizenship, identity, ID expiry, and document condition. All four services have their own pages. Use the bookmarks or Previous and Next to turn pages, and scroll within a page to read longer sections. The general page explains how to compare similar profiles, retry PC errors, and interpret informational record fields. Any tear or stain makes a document invalid.
+The MASA Rulebook opens to general rules for citizenship, identity, ID expiry, and document condition. All four services have their own pages. Bold headings and bulleted lists distinguish required papers, application checks, and Municipal Records guidance. Use the bookmarks or Previous and Next to turn pages, and scroll within a page to read longer sections. The general page explains how to compare similar profiles, retry PC errors, and interpret informational record fields. Any tear or stain makes a document invalid.
 
 When rejecting, the book opens to the current service and offers the service and general pages. Rules show their full descriptions alongside short reason labels. The book keeps selections across both pages, displays the selected count, and requires at least one reason to confirm. The tutorial asks the player to visit Medical Assistance using either navigation method before closing the book.
 
@@ -35,9 +35,10 @@ When rejecting, the book opens to the current service and offers the service and
 2. The player examines the documents and checks the applicable rules.
 3. The player approves or rejects the application. Rejection requires an appropriate justification from the rulebook.
 4. An incorrect decision or rejection reason results in citations.
-5. The form is stamped, the packet animates back to the citizen, and the citizen reacts before leaving. The window stays empty until the player calls again. A citation is shown in a popup when incurred.
+5. The form is stamped and the packet animates back to the citizen. The player explains the outcome, then the citizen responds and changes expression. Click Continue after each line. The shift clock pauses during the exchange.
+6. After the citizen leaves, any citation appears. The speaker pulses when the window is ready for the next call. At closing time the current encounter can finish and the speaker stays inactive.
 
-The timer applies to the working day. Application form checkboxes are planned as hold-to-confirm interactions. Cases may appear ambiguous, and their outcome is evaluated against established procedural rules. Document processing is the primary interaction. There is currently no dialogue system planned.
+The timer applies to the working day. Cases may appear ambiguous, and decisions are evaluated against established procedural rules. Document processing is the primary interaction.
 
 The wall clock above the service window shows the Story date and whole hour. Day 1 is Monday, 4 May 2026, and the date advances one day per completed shift through Friday, 8 May. After the tutorial, a short message explains that the next NEXT PO! call starts the shift. Five real minutes take the clock from 8AM to 5PM. Time continues during document inspection, rulebook use, and PC lookup. At closing time, stop calling new applicants and let the current applicant's encounter finish. If there is no active applicant, end the shift immediately. The day summary shows applications processed and citations issued during that shift.
 
@@ -57,11 +58,11 @@ The illustrated red rulebook opens from the left side of the desk. Draggable pap
 
 In the Application Form close-up, drag and release the form far enough toward the green left side to approve or the red right side to open the rejection rulebook. Releasing near the center returns the form to its starting position. After choosing at least one violated rule, click Confirm rejection.
 
-A rejection is justified when at least one selected rule applies and every selected rule applies. An incorrect outcome or unsupported reason gives one citation per application. A wrong decision still stamps and returns the papers according to the player's choice. Reactions use happy for approval and sad for rejection in this pass.
+A rejection is justified when at least one selected rule applies and every selected rule applies. An incorrect outcome or unsupported reason gives one citation per application. The stamp reflects the player's choice. A rejection line explains the selected rules. Citizens can accept a justified rejection with concern or embarrassment, and challenge an unsupported reason. Approval can receive a grateful reply even when it incurs a citation.
 
 After the working day, a newspaper scene shows consequences for selected applicants based on the player's decisions.
 
-Each working day opens with a supervisor memo at 8AM. The midweek newspaper follows the bakery renewal and employment clearance decisions. Friday's edition closes the first week and shows total citations.
+Days 1 and 5 open with a supervisor memo at 8AM. On Days 2–4, an untimed supervisor spotlight highlights the illustrated rulebook. Opening it starts on that day's new service. Close the book to return to the window and call the first applicant. Friday's memo reminds the player that all four services are in rotation. Only Day 1 guides the player through applicants. The midweek newspaper follows the bakery renewal and employment clearance decisions. Friday's edition closes the first week and shows total citations.
 
 Day 1 begins with an untimed office tour and two Medical Assistance practice cases. The first teaches approval with a valid packet and matching Municipal Record. The second teaches rejection using an unsigned Medical Certificate. The guide explains the evidence and the correct action. Practice mistakes can be retried without citations. The clock starts on the first regular call after both cases. Pause and Skip tutorial remain available, and F8 remains a debug shortcut for skipping. The guide uses spotlights and letter-by-letter prompts, covers the real office controls, and teaches how to inspect Municipal Records and recover from a technical error.
 

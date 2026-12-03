@@ -14,6 +14,11 @@ const FIELD_BOUNDS := [
 const SHADE := Color(0.06, 0.05, 0.05, 0.45)
 const OUTLINE := Color(1.0, 0.89, 0.61, 0.85)
 const SECONDS_PER_LETTER := 0.018
+const SERVICE_BRIEFINGS := {
+	"Educational Assistance": "The college released its tuition assessments. We’re taking Educational Assistance requests alongside medical ones. Open the rulebook to see what the registrar must sign.",
+	"Business Permit": "The licensing desk sent us routine permit renewals. Open the Business Permit rules to see what makes the old permit valid and what has to match.",
+	"Municipal Clearance": "Local employers need paperwork before the weekend, so Municipal Clearance opens today. Open the rulebook to see which papers to check and what the form must state.",
+}
 
 enum Step {
 	WINDOW, SPEAKER, CLOCK, PC, PASS_THROUGH, TOUR_SCROLL_DOWN, BOOK, DESK,
@@ -96,6 +101,27 @@ func finish() -> void:
 func show_shift_start_message() -> void:
 	_prompt("Your shift is about to begin. Click the round speaker when you’re ready.")
 	show()
+
+
+func begin_service_briefing(document_desk: Control, service: String) -> void:
+	desk = document_desk
+	reference_tools = desk.reference_tools
+	show()
+	spotlight.show()
+	set_process(true)
+	_prompt(SERVICE_BRIEFINGS[service], reference_tools.rulebook_button)
+	reference_tools.rulebook_button.grab_focus()
+
+
+func show_service_rules() -> void:
+	_prompt("Read the new rules. Close the book when you’re ready.", _rulebook_panel())
+
+
+func end_service_briefing() -> void:
+	_reveal_prompt()
+	set_process(false)
+	spotlight.hide()
+	hide()
 
 
 func can_submit() -> bool:
@@ -290,12 +316,12 @@ func _go_to(next_step: int) -> void:
 		Step.CALL:
 			var instruction := "Click the round speaker to call your first citizen."
 			if rejection_practice:
-				instruction = "That application was approved. Call the next practice citizen to learn how to reject a case."
+				instruction = "That application was approved. Call the next citizen and check whether their papers meet the rules."
 			_prompt(instruction, speaker)
 		Step.ARRIVAL:
-			_prompt("The practice citizen is bringing paperwork to the window.", null, Rect2(690, 300, 490, 645))
+			_prompt("The citizen is bringing their paperwork to the window.", null, Rect2(690, 300, 490, 645))
 		Step.SCROLL_TO_PAPERS:
-			_prompt("Scroll down to review the practice citizen’s papers.")
+			_prompt("Scroll down to review the citizen’s papers.")
 		Step.OPEN_BOOK:
 			reference_tools.required_reading_page = "Medical Assistance"
 			_prompt("Click the red rulebook to check what Medical Assistance requires.", reference_tools.rulebook_button, Rect2())

@@ -3,8 +3,14 @@
 [ext_resource type="Script" path="res://scenes/documents/desk_reference_tools.gd" id="1"]
 [ext_resource type="FontFile" path="res://fonts/AchielloRough-Regular.otf" id="2_achiello"]
 
+[sub_resource type="FontVariation" id="FontVariation_book_heading"]
+base_font = ExtResource("2_achiello")
+variation_embolden = 0.85
+
 [sub_resource type="Theme" id="Theme_rulebook"]
 default_font = ExtResource("2_achiello")
+BookHeading/base_type = &"Label"
+BookHeading/fonts/font = SubResource("FontVariation_book_heading")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_book"]
 bg_color = Color(0.96, 0.91, 0.80, 1)
@@ -137,6 +143,7 @@ theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents"]
 layout_mode = 2
+theme_type_variation = &"BookHeading"
 theme_override_colors/font_color = Color(0.21, 0.15, 0.10, 1)
 theme_override_font_sizes/font_size = 46
 text = "MASA Rulebook"

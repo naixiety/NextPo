@@ -10,6 +10,10 @@ const MunicipalRecords = preload("res://scenes/documents/municipal_records.gd")
 const MunicipalRules = preload("res://systems/municipal_rules.gd")
 const StoryServices = preload("res://systems/story_services.gd")
 const GENERAL_SECTION := "All applications"
+const DOCUMENT_NAMES := {
+	"government_id": "Government ID",
+	"business_permit": "Previous Business Permit",
+}
 const BOOKMARK_TITLES := {
 	GENERAL_SECTION: "General Rules",
 	"Medical Assistance": "Medical",
@@ -62,6 +66,7 @@ var page_index := 0
 var allow_rulebook_open := true
 var allow_lookup := true
 var required_reading_page := ""
+var reading_start_page := GENERAL_SECTION
 var records_ui = MunicipalRecords.new()
 var crash_timer := Timer.new()
 var lookup_state := "idle"
@@ -171,7 +176,7 @@ func _show_rulebook(select_reasons: bool) -> void:
 		bookmark_buttons[section_title].visible = available
 		if available:
 			page_titles.append(section_title)
-	page_index = page_titles.size() - 1 if select_reasons else 0
+	page_index = page_titles.size() - 1 if select_reasons else maxi(0, page_titles.find(reading_start_page))
 	_show_page()
 	rejection_button.visible = select_reasons
 	_update_confirmation(false)
@@ -222,10 +227,10 @@ func _close_rulebook() -> void:
 func _build_rules() -> void:
 	_add_rule_section(GENERAL_SECTION, MunicipalRules.RULES)
 	for service in StoryServices.SERVICES:
-		_add_rule_section(service.SERVICE, service.RULES)
+		_add_rule_section(service.SERVICE, service.RULES, service.REQUIRED_DOCUMENTS)
 
 
-func _add_rule_section(title: String, descriptions: Dictionary) -> void:
+func _add_rule_section(title: String, descriptions: Dictionary, required_documents := []) -> void:
 	var bookmark := Button.new()
 	bookmark.text = BOOKMARK_TITLES.get(title, title)
 	bookmark.tooltip_text = title if title != GENERAL_SECTION else "General Rules"
@@ -242,13 +247,22 @@ func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 	rules.add_child(section)
 	rule_sections[title] = section
 
-	section.add_child(_book_label(title, 38))
+	section.add_child(_book_heading(title, 38))
+	if required_documents.is_empty():
+		section.add_child(_book_heading("Application checks", 31))
 
 	for rule_id: String in descriptions:
 		var entry := VBoxContainer.new()
 		entry.add_theme_constant_override("separation", 4)
 		section.add_child(entry)
-		entry.add_child(_book_label(descriptions[rule_id], 29))
+		var description: String = descriptions[rule_id]
+		var is_packet := description.begins_with("Required:") and not required_documents.is_empty()
+		if is_packet:
+			entry.add_child(_book_heading("Required documents", 31))
+			for document_id: String in required_documents:
+				_add_book_bullet(entry, DOCUMENT_NAMES.get(document_id, document_id.capitalize()))
+		else:
+			_add_book_bullet(entry, description)
 
 		var check := CheckBox.new()
 		check.text = REASON_CAPTIONS.get(rule_id, rule_id.replace("_", " ").capitalize())
@@ -268,12 +282,32 @@ func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 		check.toggled.connect(_update_confirmation)
 		reason_checks[rule_id] = check
 		reason_pages[rule_id] = title
+		if is_packet:
+			section.add_child(_book_heading("Application checks", 31))
 
 	if title == GENERAL_SECTION:
 		section.add_child(HSeparator.new())
-		section.add_child(_book_label("Using Municipal Records", 33))
-		section.add_child(_book_label("Open similar-name profiles and compare the name, photo and birth date. Check the registered address for context. If the PC fails, retry the lookup before deciding whether a registration is missing.", 29))
+		section.add_child(_book_heading("Using Municipal Records", 33))
+		_add_book_bullet(section, "Open similar-name profiles and compare the name, photo and birth date. Check the registered address for context.")
+		_add_book_bullet(section, "If the PC fails, retry the lookup before deciding whether a registration is missing.")
 		section.add_child(_book_label("Warrants, tax status, voter status and recorded violations are informational unless a service rule explicitly uses them.", 29))
+
+
+func _book_heading(text: String, font_size: int) -> Label:
+	var heading := _book_label(text, font_size)
+	heading.theme_type_variation = &"BookHeading"
+	heading.add_theme_color_override("font_color", Color("#682f23"))
+	return heading
+
+
+func _add_book_bullet(section: VBoxContainer, text: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_book_label("•", 29))
+	var body := _book_label(text, 29)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(body)
+	section.add_child(row)
 
 
 func _book_label(text: String, font_size: int) -> Label:

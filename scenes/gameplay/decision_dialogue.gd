@@ -1,0 +1,101 @@
+extends Control
+
+signal reaction_started(expression: Texture2D)
+
+const HAPPY := preload("res://assets/characters/expressions/happy.PNG")
+const SAD := preload("res://assets/characters/expressions/sad.PNG")
+const WORRIED := preload("res://assets/characters/expressions/worried.PNG")
+const ANGRY := preload("res://assets/characters/expressions/angry.PNG")
+
+const MISSING_PAPERS := "Some required documents are missing."
+const REJECTION_REASONS := {
+	"municipal_record": "I couldn’t find a San Ignacio registration for you.",
+	"identity_match": "The identification details don’t match your municipal record.",
+	"paper_condition": "One of your documents is torn or stained.",
+	"id_expiry": "Your Government ID has expired.",
+	"required_packet": MISSING_PAPERS,
+	"certificate_signature": "The Medical Certificate needs the physician’s signature.",
+	"educational_packet": MISSING_PAPERS,
+	"student_name": "The student name doesn’t match your Government ID.",
+	"school_signature": "The School Certification needs the registrar’s signature.",
+	"business_packet": MISSING_PAPERS,
+	"permit_owner": "The name on the permit doesn’t match your Government ID.",
+	"permit_business": "The business name or type on the permit doesn’t match the application.",
+	"permit_signature": "The previous permit needs the mayor’s signature.",
+	"permit_expiry": "The previous Business Permit has expired.",
+	"clearance_packet": MISSING_PAPERS,
+	"clearance_purpose": "The application needs to say what the clearance is for.",
+}
+const OBJECTIONS := {
+	"municipal_record": "I’m registered here. Could you check the records again?",
+	"identity_match": "Those details are mine. Could you check the record again?",
+	"paper_condition": "Where is the damage? Could you show me?",
+	"id_expiry": "Could you check the date again? My ID is still valid.",
+	"certificate_signature": "The physician signed it. The signature is right here.",
+	"student_name": "That’s the same name as on my ID. Could you look again?",
+	"school_signature": "The registrar’s signature is on the certification.",
+	"permit_owner": "That’s my name on the permit. Could you check again?",
+	"permit_business": "The name and type match what I put on the form.",
+	"permit_signature": "The mayor’s signature is right here on the permit.",
+	"permit_expiry": "The permit is still valid. Could you check the date again?",
+	"clearance_purpose": "I wrote the purpose on the application. It’s on this line.",
+}
+const APPROVAL_REPLIES := [
+	"Salamat po.",
+	"Thank you. I’ve been waiting to get this sorted.",
+	"That’s a relief. Thank you for your help.",
+]
+const REJECTION_REPLIES := [
+	"I understand. I’ll see what I can do before I come back.",
+	"Oh, I thought I’d checked everything. Thank you for explaining.",
+	"I was hoping to get this done today. Thanks for telling me what’s wrong.",
+]
+const REJECTION_EXPRESSIONS := [WORRIED, SAD, SAD]
+
+@onready var speaker_name: Label = %SpeakerName
+@onready var line: Label = %Line
+@onready var continue_button: Button = %Continue
+
+
+func play(approved: bool, reasons: Array[String], violations: Array[String], encounter: int) -> void:
+	speaker_name.text = "You"
+	line.text = "Your application is approved. Here are your documents." if approved else _rejection_line(reasons)
+	show()
+	continue_button.grab_focus()
+	await continue_button.pressed
+
+	speaker_name.text = "Citizen"
+	var variant := posmod(encounter, 3)
+	var reaction: Texture2D = HAPPY
+	if approved:
+		line.text = APPROVAL_REPLIES[variant]
+	else:
+		var objection := _objection(reasons, violations)
+		if objection.is_empty():
+			line.text = REJECTION_REPLIES[variant]
+			reaction = REJECTION_EXPRESSIONS[variant]
+		else:
+			line.text = objection
+			reaction = ANGRY
+	reaction_started.emit(reaction)
+	await continue_button.pressed
+	hide()
+
+
+func _rejection_line(reasons: Array[String]) -> String:
+	var statements := PackedStringArray()
+	for reason in reasons:
+		statements.append(REJECTION_REASONS.get(reason, "A selected requirement hasn’t been met."))
+	var decision := "I can’t approve this application."
+	if statements.size() > 1:
+		return decision + "\n• " + "\n• ".join(statements)
+	return " ".join(PackedStringArray([decision]) + statements)
+
+
+func _objection(reasons: Array[String], violations: Array[String]) -> String:
+	for reason in reasons:
+		if not violations.has(reason):
+			if REJECTION_REASONS.get(reason) == MISSING_PAPERS:
+				return "I handed in the required papers. Could you tell me which one you’re missing?"
+			return OBJECTIONS.get(reason, "I don’t think that reason applies to my papers. Could you check again?")
+	return ""

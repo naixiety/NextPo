@@ -8,10 +8,18 @@ const SERVICES := [
 ]
 
 
+static func introduced_on_day(day: int) -> GDScript:
+	if day < 1 or day > SERVICES.size():
+		return null
+	return SERVICES[day - 1]
+
+
 static func for_call(day: int, first_call: bool, rng: RandomNumberGenerator) -> GDScript:
+	if first_call:
+		var introduced := introduced_on_day(day)
+		if introduced != null:
+			return introduced
 	var open_services := clampi(day, 1, SERVICES.size())
-	if first_call and day <= SERVICES.size():
-		return SERVICES[open_services - 1]
 	return SERVICES[rng.randi_range(0, open_services - 1)]
 
 

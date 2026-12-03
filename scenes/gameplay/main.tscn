@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://dlnmgab6y0otc" path="res://scenes/gameplay/speaker_button.gd" id="10_speaker"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/pause_menu.tscn" id="11_pause"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/morning_memo.tscn" id="12_memo"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/decision_dialogue.tscn" id="13_dialogue"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_speaker"]
 
@@ -251,5 +252,7 @@ visible = false
 unique_name_in_owner = true
 visible = false
 layout_mode = 3
+
+[node name="DecisionDialogue" parent="ShiftUI" instance=ExtResource("13_dialogue")]
 
 [node name="PauseMenu" parent="." unique_id=1179976059 instance=ExtResource("11_pause")]
