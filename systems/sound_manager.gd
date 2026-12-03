@@ -85,6 +85,12 @@ func enter_summary() -> void:
 	_set_music(SUMMARY_MUSIC, -7.0)
 
 
+func enter_ending_cinematic() -> void:
+	# The cinematic owns its local, mood-specific audio player.
+	_leave_office()
+	_set_music(null)
+
+
 func play_ui(cue: StringName) -> void:
 	if cue == &"hover" and ui_player.playing:
 		return

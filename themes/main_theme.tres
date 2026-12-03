@@ -1,11 +1,11 @@
 [gd_resource type="Theme" format=3 uid="uid://v2kioenysc6"]
 
 [ext_resource type="FontFile" uid="uid://qm0s3xnib0or" path="res://fonts/Stamp.ttf" id="1_rjgu6"]
-[ext_resource type="FontFile" path="res://fonts/AchielloRough-Regular.otf" id="2_achiello"]
+[ext_resource type="FontFile" uid="uid://dfcdkaw250hdd" path="res://fonts/AchielloRough-Regular.otf" id="2_achiello"]
 
 [sub_resource type="FontVariation" id="FontVariation_stamp"]
-base_font = ExtResource("1_rjgu6")
 fallbacks = Array[Font]([ExtResource("2_achiello")])
+base_font = ExtResource("1_rjgu6")
 
 [resource]
 default_font = SubResource("FontVariation_stamp")
