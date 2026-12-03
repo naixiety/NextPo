@@ -3,8 +3,19 @@
 [ext_resource type="Theme" uid="uid://v2kioenysc6" path="res://themes/main_theme.tres" id="1_iatiw"]
 [ext_resource type="Script" uid="uid://dkkdijptqkel5" path="res://scenes/intro/intro.gd" id="1_qeukb"]
 [ext_resource type="Texture2D" uid="uid://bvntbmiegvcuw" path="res://assets/backgrounds/intro/logo_indiego_white.png" id="3_teox7"]
+[ext_resource type="VideoStreamTheora" path="res://assets/backgrounds/intro/game_intro.ogv" id="4_video"]
+[ext_resource type="FontFile" path="res://fonts/AchielloRough-Regular.otf" id="5_achiello"]
+[ext_resource type="AudioStream" path="res://audio/ambience/street_ambience.wav" id="6_street"]
+[ext_resource type="AudioStream" path="res://audio/ambience/random_ambience_birds.mp3" id="7_birds"]
+[ext_resource type="AudioStream" path="res://audio/ambience/random_ambience_chatter.mp3" id="8_chatter"]
+[ext_resource type="AudioStream" path="res://audio/sfx/freesound_community-guitar-swell-36526.mp3" id="9_riser"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_iatiw"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_narration"]
+content_margin_left = 28.0
+content_margin_top = 14.0
+content_margin_right = 28.0
+content_margin_bottom = 14.0
+bg_color = Color(0.09, 0.065, 0.05, 0.88)
 
 [node name="Intro" type="Control" unique_id=227879808]
 layout_mode = 3
@@ -25,13 +36,16 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.07123137, 0.07123139, 0.07123137, 1)
 
-[node name="SceneImage" type="TextureRect" parent="." unique_id=421212492]
+[node name="IntroVideo" type="VideoStreamPlayer" parent="." unique_id=421212492]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+stream = ExtResource("4_video")
+expand = true
 
 [node name="StudioLogo" type="TextureRect" parent="." unique_id=1186618957]
 custom_minimum_size = Vector2(300, 100)
@@ -47,29 +61,34 @@ offset_right = 100.0
 offset_bottom = 50.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 texture = ExtResource("3_teox7")
 
 [node name="NarrationPanel" type="PanelContainer" parent="." unique_id=782875384]
-custom_minimum_size = Vector2(0, 150)
+visible = false
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -450.0
-offset_top = -150.0
-offset_right = 450.0
+offset_left = -535.0
+offset_top = -140.0
+offset_right = 535.0
+offset_bottom = -44.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("StyleBoxEmpty_iatiw")
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_narration")
 
 [node name="NarrationText" type="Label" parent="NarrationPanel" unique_id=319440732]
 custom_minimum_size = Vector2(650, 0)
 layout_mode = 2
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75686276)
-theme_override_constants/shadow_outline_size = 4
+theme_override_fonts/font = ExtResource("5_achiello")
+theme_override_font_sizes/font_size = 35
 horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=293011783]
@@ -84,6 +103,34 @@ offset_top = 20.0
 offset_right = -20.0
 offset_bottom = 51.0
 grow_horizontal = 0
+mouse_default_cursor_shape = 2
 offset_transform_enabled = true
 offset_transform_visual_only = false
 text = "SKIP"
+
+[node name="Street" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_street")
+bus = &"Ambience"
+
+[node name="Birds" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_birds")
+bus = &"Ambience"
+
+[node name="Chatter" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8_chatter")
+bus = &"Ambience"
+
+[node name="Riser" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9_riser")
+volume_db = -1.0
+bus = &"SFX"
+
+[node name="FadeOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

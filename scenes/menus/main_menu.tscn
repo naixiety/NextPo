@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c4fbfpbh06tch"]
 
 [ext_resource type="Theme" uid="uid://v2kioenysc6" path="res://themes/main_theme.tres" id="1_2o76q"]
-[ext_resource type="Texture2D" uid="uid://d03vxqvfalc0g" path="res://assets/backgrounds/bg_main_menu.png" id="2_6bivr"]
+[ext_resource type="PackedScene" path="res://scenes/menus/menu_wallpaper.tscn" id="2_6bivr"]
 [ext_resource type="Script" uid="uid://dycl8qfmvsfoe" path="res://scenes/menus/main_menu.gd" id="2_imvie"]
 [ext_resource type="Texture2D" uid="uid://dpw4oqmt05k5c" path="res://assets/branding/logo_nextpo.png" id="3_imvie"]
 
@@ -15,17 +15,8 @@ grow_vertical = 2
 theme = ExtResource("1_2o76q")
 script = ExtResource("2_imvie")
 
-[node name="Background" type="TextureRect" parent="." unique_id=34256756]
+[node name="Background" parent="." unique_id=34256756 instance=ExtResource("2_6bivr")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("2_6bivr")
-expand_mode = 3
-stretch_mode = 6
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=916406514]
 layout_mode = 1
@@ -79,3 +70,14 @@ custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 text = "EXIT"
+
+[node name="OpeningFade" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
