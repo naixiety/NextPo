@@ -6,6 +6,8 @@ const StoryCalendar = preload("res://systems/story_calendar.gd")
 
 # Each row gives the percentage of valid and one-discrepancy cases. The rest have two.
 const DIFFICULTY := [Vector2i(75, 25), Vector2i(65, 30), Vector2i(60, 30), Vector2i(55, 30), Vector2i(50, 30)]
+# One damage violation in 30% of invalid randomized cases (never an extra defect).
+const DAMAGE_CHANCE := 0.30
 const PACKET_RULES := {
 	"Medical Assistance": "required_packet",
 	"Educational Assistance": "educational_packet",
@@ -18,13 +20,14 @@ static func assign(applicant: Dictionary, day: int, shift_date: int, rng: Random
 	var roll := rng.randi_range(1, 100)
 	var count := 0 if roll <= weights.x else (1 if roll <= weights.x + weights.y else 2)
 	applicant["document_fields"] = {}
+	applicant["document_damage"] = {}
 	# Useful for automated tests and debug logging; never used to decide validity.
 	var assigned: Array[String] = []
 	applicant["assigned_discrepancies"] = assigned
 	var candidates: Array[String] = ["id_expiry", "municipal_record", "identity_match", "form_identity"]
 	match applicant["service"]:
 		"Medical Assistance":
-			candidates.append_array(["paper_condition", "certificate_signature", "medical_identity", "medical_amount"])
+			candidates.append_array(["certificate_signature", "medical_identity", "medical_amount"])
 		"Educational Assistance":
 			candidates.append_array(["student_name", "school_signature", "education_amount"])
 		"Business Permit":
@@ -34,7 +37,12 @@ static func assign(applicant: Dictionary, day: int, shift_date: int, rng: Random
 	# Missing supporting papers are a single-defect case so no other evidence disappears.
 	if count == 1 and PACKET_RULES.has(applicant["service"]):
 		candidates.append(PACKET_RULES[applicant["service"]])
-	for i in range(count):
+	var remaining := count
+	if remaining > 0 and rng.randf() < DAMAGE_CHANCE:
+		_assign_damage(applicant, rng)
+		assigned.append("paper_condition")
+		remaining -= 1
+	for i in range(remaining):
 		var index := rng.randi_range(0, candidates.size() - 1)
 		var rule: String = candidates.pop_at(index)
 		assigned.append(rule)
@@ -44,6 +52,19 @@ static func assign(applicant: Dictionary, day: int, shift_date: int, rng: Random
 			candidates.erase("identity_match")
 		elif rule == "identity_match":
 			candidates.erase("municipal_record")
+
+
+static func _assign_damage(applicant: Dictionary, rng: RandomNumberGenerator) -> void:
+	var kind := "tear" if rng.randi_range(0, 1) == 0 else "stain"
+	var targets: Array[String] = []
+	for document_id: String in applicant["required_documents"]:
+		if kind == "stain" or document_id != "government_id":
+			targets.append(document_id)
+	# Every implemented service has an application form, so the list is nonempty.
+	var target_id: String = targets[rng.randi_range(0, targets.size() - 1)]
+	applicant["document_damage"][target_id] = {
+		"kind": kind, "placement": rng.randi_range(0, 3),
+	}
 
 
 static func _different_date(birthday: String) -> String:
@@ -85,8 +106,6 @@ static func _apply(applicant: Dictionary, rule: String, shift_date: int, rng: Ra
 			_change_identity(applicant, "medical_certificate" if rng.randi_range(0, 1) == 0 else "hospital_bill", rng)
 		"medical_amount", "education_amount":
 			applicant["amount_requested"] += rng.randi_range(2, 8) * 500
-		"paper_condition":
-			applicant["medical_certificate_defects"].append("tear" if rng.randi_range(0, 1) == 0 else "stain")
 		"certificate_signature":
 			applicant["medical_certificate_defects"].append("missing_signature")
 		"student_name":
@@ -154,7 +173,12 @@ static func _describe(applicant: Dictionary, date: int, service: GDScript, rule:
 			var total: int = applicant["bill_total"] if rule == "medical_amount" else applicant["tuition"]
 			return "Application Form requests PHP %d; unpaid balance is PHP %d." % [applicant["amount_requested"], total - applicant["amount_paid"]]
 		"paper_condition":
-			return "Medical Certificate has a %s." % ("tear" if applicant["medical_certificate_defects"].has("tear") else "stain")
+			var damaged := PackedStringArray()
+			for document_id: String in applicant["required_documents"]:
+				var damage := ApplicationCase.damage_for(applicant, document_id)
+				if not damage.is_empty():
+					damaged.append("%s has a %s" % [document_id.capitalize(), damage["kind"]])
+			return "; ".join(damaged) + "."
 		"certificate_signature":
 			return "Medical Certificate: physician's signature is missing."
 		"student_name":

@@ -1,6 +1,7 @@
 extends Control
 
 signal reaction_started(expression: Texture2D)
+signal exception_choice_made(choice: String)
 
 const HAPPY := preload("res://assets/characters/expressions/happy.PNG")
 const SAD := preload("res://assets/characters/expressions/sad.PNG")
@@ -88,6 +89,52 @@ func play(approved: bool, reasons: Array[String], violations: Array[String], enc
 	reaction_started.emit(reaction)
 	await continue_button.pressed
 	hide()
+
+
+func play_lines(lines: Array) -> void:
+	show()
+	continue_button.grab_focus()
+	for entry in lines:
+		speaker_name.text = str(entry[0])
+		line.text = str(entry[1])
+		await continue_button.pressed
+	hide()
+
+
+func choose_exception() -> String:
+	# Reuse the dialogue art; the choices are the officer's internal thoughts.
+	var panel: PanelContainer = $Panel
+	var contents: VBoxContainer = $Panel/Contents
+	var previous_top := panel.offset_top
+	panel.offset_top = -370.0
+	speaker_name.text = "You (thoughts)"
+	line.text = "Kulang ang pirma... pero ngayon na ang huling araw ng enrollment. Kung gagawa ako ng exception, kailangan kong itala iyon."
+	continue_button.hide()
+	var choices := VBoxContainer.new()
+	choices.add_theme_constant_override("separation", 5)
+	contents.add_child(choices)
+	for option in [["Tanggapin ko na lang.", "ordinary"], ["Minsan lang naman 'to. Itatala ko ang exception.", "exception"], ["Hindi puwede. Kulang pa rin.", "reject"], ["Suriin ko muna ulit.", "review"]]:
+		var button := Button.new()
+		button.text = str(option[0])
+		button.custom_minimum_size.y = 42
+		button.add_theme_font_size_override("font_size", 25)
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		choices.add_child(button)
+		button.pressed.connect(func():
+			for child in choices.get_children():
+				(child as Button).disabled = true
+			exception_choice_made.emit(str(option[1]))
+		)
+	show()
+	# No preselected approval; keyboard focus starts on the safe review option.
+	(choices.get_child(choices.get_child_count() - 1) as Button).grab_focus()
+	var choice: String = await exception_choice_made
+	hide()
+	contents.remove_child(choices)
+	choices.queue_free()
+	panel.offset_top = previous_top
+	continue_button.show()
+	return choice
 
 
 func _rejection_line(reasons: Array[String]) -> String:

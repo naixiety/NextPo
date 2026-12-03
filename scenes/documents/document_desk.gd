@@ -49,6 +49,8 @@ func show_packet(new_applicant: Dictionary, new_appearance: Dictionary) -> void:
 	appearance = new_appearance
 	reference_tools.rulebook_button.disabled = false
 	reference_tools.set_applicant(applicant, appearance)
+	reference_tools.records_ui.comparison = close_up.comparison
+	reference_tools.records_ui.set_inspection_mode(not applicant.get("is_tutorial", false))
 
 	for document_id: String in applicant["required_documents"]:
 		var paper := TextureRect.new()
@@ -67,6 +69,7 @@ func show_packet(new_applicant: Dictionary, new_appearance: Dictionary) -> void:
 
 func clear_packet() -> void:
 	close_up.close()
+	close_up.clear_comparison()
 	reference_tools.clear_applicant()
 	pressed_paper = null
 	selected_paper = null
@@ -123,6 +126,7 @@ func _on_paper_input(event: InputEvent, paper: TextureRect, document_id: String)
 			if dragged:
 				paper_dragged.emit(document_id)
 			elif inspection_enabled and can_inspect and was_selected and Rect2(Vector2.ZERO, paper.size).has_point(event.position):
+				close_up.comparison_allowed = not restrict_paper_input and not applicant.get("is_tutorial", false)
 				close_up.open_document(document_id, paper.texture, applicant, appearance)
 		paper.accept_event()
 	elif event is InputEventMouseMotion and pressed_paper == paper and drag_enabled:

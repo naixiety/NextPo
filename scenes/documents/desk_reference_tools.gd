@@ -149,7 +149,10 @@ func service_names() -> PackedStringArray:
 
 func _input(event: InputEvent) -> void:
 	if is_records_open() and event.is_action_pressed("ui_cancel"):
-		close_records()
+		if is_instance_valid(records_ui.comparison) and records_ui.comparison.is_comparing():
+			records_ui.comparison.close_comparison()
+		else:
+			close_records()
 		get_viewport().set_input_as_handled()
 	elif is_rulebook_open() and event.is_action_pressed("ui_cancel"):
 		if not close_rulebook_button.disabled:

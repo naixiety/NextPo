@@ -3,6 +3,7 @@ extends Control
 
 const MAIN_MENU = "res://scenes/menus/main_menu.tscn"
 const GAMEPLAY = "res://scenes/gameplay/main.tscn"
+const ENDING_SCENE := "res://scenes/gameplay/ending.tscn"
 const SLIDE_DISTANCE = 300.0
 const SLIDE_DURATION = 0.22
 
@@ -161,8 +162,13 @@ func switch_mode(new_mode: GameMode, direction: int) -> void:
 # STORY PROGRESS
 
 func update_story_progress() -> void:
+	continue_button.text = "Continue"
 	if SaveManager.load_game():
-		if SaveManager.current_day > SaveManager.TOTAL_DAYS:
+		if SaveManager.has_pending_ending():
+			progress_label.text = "WEEK COMPLETE — ENDING READY"
+			continue_button.text = "Continue to ending"
+			continue_button.disabled = false
+		elif SaveManager.current_day > SaveManager.TOTAL_DAYS:
 			progress_label.text = "STORY COMPLETED"
 			continue_button.disabled = true
 		else:
@@ -197,7 +203,10 @@ func _start_new_game() -> void:
 
 func _on_continue_pressed() -> void:
 	if SaveManager.load_game():
-		if SaveManager.current_day <= SaveManager.TOTAL_DAYS:
+		if SaveManager.has_pending_ending():
+			GameManager.start_story()
+			get_tree().change_scene_to_file(ENDING_SCENE)
+		elif SaveManager.current_day <= SaveManager.TOTAL_DAYS:
 			GameManager.start_story()
 			get_tree().change_scene_to_file(GAMEPLAY)
 

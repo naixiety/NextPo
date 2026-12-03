@@ -19,6 +19,10 @@ const MunicipalRecordGenerator = preload("res://systems/municipal_record_generat
 const MedicalAssistanceCase = preload("res://systems/medical_assistance_case.gd")
 const StoryServices = preload("res://systems/story_services.gd")
 const StoryCalendar = preload("res://systems/story_calendar.gd")
+const StoryPerformance = preload("res://systems/story_performance.gd")
+const Outcomes = preload("res://systems/story_outcomes.gd")
+const Recurring = preload("res://systems/recurring_characters.gd")
+const ENDING_SCENE := "res://scenes/gameplay/ending.tscn"
 const TUTORIAL_APPEARANCE := {
 	"gender": "female",
 	"body": preload("res://assets/characters/bodies/female_warm.PNG"),
@@ -36,7 +40,7 @@ const REJECTION_PRACTICE_APPEARANCE := {
 	"accessory": null,
 }
 
-@export var shift_seconds := 300.0
+@export var shift_seconds := 180.0
 
 @onready var camera: Camera2D = $Camera2D
 @onready var citizen = $Citizen
@@ -73,6 +77,9 @@ var applications_processed := 0
 var applicants_called := 0
 var starting_citations := 0
 var featured_decision := ""
+var day_stats: Dictionary = StoryPerformance.fresh()
+var exception_pending := false
+var exception_timer_was_paused := false
 
 
 func _ready() -> void:
@@ -190,20 +197,51 @@ func _finish_tutorial_skip() -> void:
 
 
 func _approve_application() -> void:
-	await _submit_application(true, [])
+	if is_transitioning or is_submitting or current_case.is_empty() or not GameManager.is_story_mode() or not day_one_guide.can_submit():
+		return
+	var service := StoryServices.for_name(current_case["service"])
+	var violations: Array[String] = service.violated_rules(current_case, shift_date)
+	if not StoryPerformance.can_make_exception(current_case, violations):
+		await _submit_application(true, [])
+		return
+	# Guard the encounter and block the form/inspection controls during the thought.
+	exception_pending = true
+	is_transitioning = true
+	exception_timer_was_paused = shift_timer.paused
+	shift_timer.paused = true
+	var close_up = document_desk.close_up
+	var previous_close: bool = close_up.allow_player_close
+	close_up.allow_player_close = false
+	close_up.close_button.disabled = true
+	close_up.set_decisions_available(false)
+	close_up.comparison.set_available(false)
+	var choice: String = await decision_dialogue.choose_exception()
+	exception_pending = false
+	is_transitioning = false
+	shift_timer.paused = exception_timer_was_paused
+	close_up.allow_player_close = previous_close
+	close_up.close_button.disabled = false
+	close_up.set_decisions_available(true)
+	if choice == "reject":
+		# The normal rulebook still requires the player to identify a valid reason.
+		close_up._request_rejection()
+	elif choice == "exception" or choice == "ordinary":
+		await _submit_application(true, [], choice == "exception")
 
 
 func _reject_application(reasons: Array[String]) -> void:
 	await _submit_application(false, reasons)
 
 
-func _submit_application(approved: bool, reasons: Array[String]) -> void:
+func _submit_application(approved: bool, reasons: Array[String], deliberate_exception: bool = false) -> void:
 	if not GameManager.is_story_mode() or is_transitioning or current_case.is_empty() or not day_one_guide.can_submit():
 		return
 
 	var service := StoryServices.for_name(current_case["service"])
 	var violations: Array[String] = service.violated_rules(current_case, shift_date)
 	var error := ApplicationCase.decision_error(violations, approved, reasons)
+	var correct := error.is_empty()
+	deliberate_exception = deliberate_exception and approved and StoryPerformance.can_make_exception(current_case, violations)
 	if OS.is_debug_build():
 		print("[Evidence] %s %s | approved=%s | actual=%s | selected=%s" % [current_case["application_number"], current_case["service"], approved, violations, reasons])
 	if not error.is_empty():
@@ -219,6 +257,9 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 		day_one_guide.on_practice_submitted()
 	else:
 		applications_processed += 1
+		if deliberate_exception:
+			current_case["exception_reason"] = Recurring.REASON
+		StoryPerformance.record(day_stats, current_case, SaveManager.current_day, approved, correct, deliberate_exception, violations.is_empty())
 	if current_case.get("featured_story", false):
 		featured_decision = "approved" if approved else "rejected"
 	if not error.is_empty():
@@ -236,7 +277,10 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 	await citizen.depart()
 
 	if not error.is_empty():
-		citation_popup.dialog_text = "%s\n\nCitations: %d" % [error, SaveManager.citations]
+		var feedback := error
+		if deliberate_exception:
+			feedback = "Recorded compassionate exception (procedural citation).\n" + Recurring.REASON
+		citation_popup.dialog_text = "%s\n\nCitations: %d" % [feedback, SaveManager.citations]
 		citation_popup.popup_centered()
 		await citation_popup.visibility_changed
 
@@ -295,18 +339,23 @@ func _complete_shift() -> void:
 	closing_notice.hide()
 	pause_menu.pause_button.hide()
 	document_desk.clear_packet()
+	var projected_trust := StoryPerformance.trust_after_day(SaveManager.public_trust, day_stats)
 	day_summary.publish(
 		SaveManager.current_day, applications_processed,
-		SaveManager.citations - starting_citations, featured_decision, SaveManager.citations
+		SaveManager.citations - starting_citations, featured_decision, SaveManager.citations,
+		Outcomes.notes(day_stats["outcomes"]), StoryPerformance.sentiment(projected_trust)
 	)
 	_save_completed_day()
 
 
 func _save_completed_day() -> void:
-	var saved := SaveManager.complete_day()
+	var friday := SaveManager.current_day == SaveManager.TOTAL_DAYS
+	var saved := SaveManager.complete_day(day_stats)
 	day_summary.save_status.text = "Progress saved." if saved else "Could not save progress. Try again."
 	day_summary.retry_save_button.visible = not saved
-	day_summary.next_day_button.visible = saved and SaveManager.current_day <= SaveManager.TOTAL_DAYS
+	day_summary.next_day_button.visible = saved and (SaveManager.current_day <= SaveManager.TOTAL_DAYS or SaveManager.has_pending_ending())
+	day_summary.next_day_button.text = "Continue" if friday else "Start next day"
+	day_summary.return_to_menu.visible = not friday
 	if day_summary.next_day_button.visible:
 		day_summary.next_day_button.grab_focus()
 	elif day_summary.retry_save_button.visible:
@@ -316,7 +365,10 @@ func _save_completed_day() -> void:
 
 
 func _start_next_day() -> void:
-	get_tree().reload_current_scene()
+	if SaveManager.has_pending_ending():
+		get_tree().change_scene_to_file(ENDING_SCENE)
+	elif SaveManager.current_day <= SaveManager.TOTAL_DAYS:
+		get_tree().reload_current_scene()
 
 
 func _return_to_menu() -> void:
@@ -402,6 +454,8 @@ func spawn_citizen() -> void:
 	var generated_citizen: Dictionary
 	if day_one_guide.active:
 		generated_citizen = REJECTION_PRACTICE_APPEARANCE if day_one_guide.rejection_practice else TUTORIAL_APPEARANCE
+	elif GameManager.is_story_mode() and SaveManager.current_day == 2 and applicants_called == 0:
+		generated_citizen = Recurring.MIGUEL_APPEARANCE.duplicate()
 	else:
 		generated_citizen = citizen_generator.generate()
 
@@ -419,6 +473,9 @@ func spawn_citizen() -> void:
 				SaveManager.current_day, applicants_called == 0, current_citizen["gender"], case_rng, shift_date
 			)
 		MunicipalRecordGenerator.attach(current_case, current_citizen, citizen_generator, case_rng)
+		if current_case.get("story_id", "") == "miguel_reyes":
+			current_case["municipal_anomaly"] = "normal"
+			current_case["municipal_delay"] = 1.0
 		applicants_called += 1
 
 	apply_citizen_appearance()
@@ -426,6 +483,11 @@ func spawn_citizen() -> void:
 	await citizen.arrive()
 
 	if GameManager.is_story_mode():
+		if current_case.get("story_id", "") == "miguel_reyes":
+			var was_paused := shift_timer.paused
+			shift_timer.paused = true
+			await decision_dialogue.play_lines([["Miguel", Recurring.HARDSHIP]])
+			shift_timer.paused = was_paused
 		document_desk.show_packet(current_case, current_citizen)
 		day_one_guide.on_applicant_arrived()
 

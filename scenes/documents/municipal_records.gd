@@ -12,6 +12,8 @@ var status: Label
 var body: VBoxContainer
 var profiles: Array[Dictionary] = []
 var first_result_button: Button
+var comparison
+var comparison_enabled := true
 
 
 func _ready() -> void:
@@ -24,17 +26,10 @@ func _ready() -> void:
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Leave the upper-left tutorial guide and upper-right pause control accessible.
+	# Center normal play; the tutorial can reserve space for its guide.
 	panel = PanelContainer.new()
 	add_child(panel)
-	panel.anchor_left = 0.34
-	panel.anchor_top = 0.12
-	panel.anchor_right = 0.96
-	panel.anchor_bottom = 0.92
-	panel.offset_left = 0.0
-	panel.offset_top = 0.0
-	panel.offset_right = 0.0
-	panel.offset_bottom = 0.0
+	set_inspection_mode(true)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#14282d")
 	style.border_color = Color("#6d9298")
@@ -69,7 +64,26 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 12)
 	scroll.add_child(body)
 	content.add_child(_label("San Ignacio Municipal Database | Authorized personnel only", 20))
+	visibility_changed.connect(_on_visibility_changed)
 	hide()
+
+
+func set_inspection_mode(enabled: bool) -> void:
+	comparison_enabled = enabled
+	# Center the panel horizontally and vertically for regular applicants.
+	panel.anchor_left = 0.17 if enabled else 0.34
+	panel.anchor_top = 0.10 if enabled else 0.12
+	panel.anchor_right = 0.83 if enabled else 0.96
+	panel.anchor_bottom = 0.90 if enabled else 0.92
+	panel.offset_left = 0.0
+	panel.offset_top = 0.0
+	panel.offset_right = 0.0
+	panel.offset_bottom = 0.0
+
+
+func _on_visibility_changed() -> void:
+	if not visible and is_instance_valid(comparison):
+		comparison.close_record()
 
 
 func show_loading() -> void:
@@ -147,10 +161,14 @@ func _open_profile(index: int) -> void:
 	]:
 		fields.add_child(_label("%s: %s" % [field[0], str(profile[field[1]])], 26))
 	body.add_child(_label("Check identity and eligibility against the applicant's documents and the rulebook.", 22))
+	if is_instance_valid(comparison):
+		comparison.configure_record(profile, comparison_enabled, self)
 	profile_opened.emit(profile)
 
 
 func _clear_body() -> void:
+	if is_instance_valid(comparison):
+		comparison.close_record()
 	first_result_button = null
 	for child in body.get_children():
 		body.remove_child(child)
