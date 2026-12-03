@@ -72,7 +72,7 @@ func update_mode() -> void:
 
 	else:
 		mode_title.text = "ARCADE MODE"
-		mode_description.text = "Put your skills to the test in an endless stream of applications. How long can you keep up?"
+		mode_description.text = "Start with three minutes. Correct decisions add five seconds. Difficulty increases as you work; three citations end your run."
 
 		story_actions.hide()
 		arcade_actions.show()

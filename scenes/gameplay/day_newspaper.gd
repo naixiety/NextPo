@@ -11,9 +11,9 @@ extends Control
 @onready var return_to_menu: Button = %ReturnToMenu
 
 
-func publish(day: int, processed: int, citations: int, featured_decision: String, total_citations: int, notes: PackedStringArray = PackedStringArray(), sentiment: String = "") -> void:
+func publish(day: int, processed: int, errors: int, featured_decision: String, _total_citations: int, notes: PackedStringArray = PackedStringArray(), sentiment: String = "") -> void:
 	day_title.text = "Day %d complete" % day
-	day_results.text = "Applications processed: %d\nCitations this shift: %d" % [processed, citations]
+	day_results.text = "Applications processed: %d\nErrors this shift: %d" % [processed, errors]
 
 	headline.text = "MASA service window closes for the day"
 	article.text = ""
@@ -34,7 +34,6 @@ func publish(day: int, processed: int, citations: int, featured_decision: String
 			day_title.text = "First week complete"
 			headline.text = "MASA closes out the working week"
 			article.text = "The service window completed five shifts, from Monday’s hospital referrals to Friday’s full queue."
-			day_results.text += "\nCitations this week: %d" % total_citations
 	article.visible = not article.text.is_empty()
 	var community := PackedStringArray()
 	if not notes.is_empty():
@@ -46,3 +45,20 @@ func publish(day: int, processed: int, citations: int, featured_decision: String
 	community_notes.text = "\n".join(community)
 	community_notes.visible = not community.is_empty()
 	show()
+
+
+func publish_arcade(reason: String, processed: int, correct: int, citations: int, score: int, level: int) -> void:
+	day_title.text = "ARCADE MODE"
+	headline.text = "Game over"
+	article.text = reason
+	article.show()
+	community_notes.hide()
+	var accuracy := 100.0 * correct / maxi(processed, 1)
+	day_results.text = "Score: %d\nApplications processed: %d\nCorrect: %d\nCitations: %d\nAccuracy: %.0f%%\nLevel reached: %d" % [score, processed, correct, citations, accuracy, level]
+	save_status.text = "Story progress is unchanged."
+	retry_save_button.hide()
+	return_to_menu.show()
+	next_day_button.text = "Play again"
+	next_day_button.show()
+	show()
+	next_day_button.grab_focus()

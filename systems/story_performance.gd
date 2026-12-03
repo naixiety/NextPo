@@ -1,7 +1,7 @@
 extends RefCounted
 
 static func fresh() -> Dictionary:
-	return {"correct": 0, "mistakes": 0, "exceptions": 0, "processed": 0, "impact": 0, "dilemma": "unseen", "outcomes": []}
+	return {"correct": 0, "mistakes": 0, "exceptions": 0, "processed": 0, "impact": 0, "dilemma": "unseen", "outcomes": [], "returning": {}, "returned": []}
 
 static func restore(value) -> Dictionary:
 	var stats := fresh()
@@ -11,6 +11,10 @@ static func restore(value) -> Dictionary:
 		stats["dilemma"] = str(value.get("dilemma", "unseen"))
 		if value.get("outcomes", []) is Array:
 			stats["outcomes"] = value.get("outcomes", []).duplicate(true)
+		if value.get("returning", {}) is Dictionary:
+			stats["returning"] = value.get("returning", {}).duplicate(true)
+		if value.get("returned", []) is Array:
+			stats["returned"] = value.get("returned", []).duplicate()
 	return stats
 
 static func can_make_exception(applicant: Dictionary, violations: Array[String]) -> bool:
@@ -43,6 +47,10 @@ static func merge_week(week: Dictionary, day: Dictionary) -> Dictionary:
 	if day.get("dilemma", "unseen") != "unseen":
 		result["dilemma"] = day["dilemma"]
 	result["outcomes"].append_array(day.get("outcomes", []).duplicate(true))
+	result["returning"].merge(day.get("returning", {}).duplicate(true), true)
+	for id in day.get("returned", []):
+		if not result["returned"].has(id):
+			result["returned"].append(id)
 	return result
 
 static func trust_after_day(trust: int, day: Dictionary) -> int:

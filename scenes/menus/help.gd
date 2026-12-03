@@ -28,8 +28,12 @@ var pages = [
 		"content": "CLICK\nSelect a desk paper. Click it again to inspect it. Click outside to close.\n\nMOUSE SCROLL\nSwitch between the window and desk.\n\nDRAG THE APPLICATION FORM\nRelease left to approve or right to select a rejection reason."
 	},
 	{
-		"title": "REMINDERS",
-		"content": "Incorrect decisions may result in citations, and your choices can affect public trust.\n\nUse Pause in the upper right to resume or quit to the main menu.\n\nStory Mode saves automatically after each completed day. Exiting mid-day restarts that day."
+		"title": "STORY MODE",
+		"content": "Your errors are reported at the end of each day. Choices affect public trust and some citizens return later.\n\nUse Pause in the upper right to resume or quit.\n\nStory saves after each completed day. Exiting mid-day restarts that day."
+	},
+	{
+		"title": "ARCADE MODE",
+		"content": "Call your first applicant to start the three-minute timer. Every correct decision adds five seconds and 100 points. Difficulty increases every five completed applications.\n\nThree citations or time expiry end the run. Arcade does not change Story progress."
 	}
 ]
 

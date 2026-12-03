@@ -20,7 +20,7 @@ func _ready() -> void:
 	var stats: Dictionary = SaveManager.weekly_stats
 	title.text = Endings.title(id)
 	subtitle.text = Endings.subtitle(id)
-	if (id == Endings.BOOK and Endings.has_miguel(stats, "correct_rejection")) or (id == Endings.COMPASSION and Endings.has_miguel(stats, "exception")):
+	if not stats.get("returned", []).has("miguel_reyes") and ((id == Endings.BOOK and Endings.has_miguel(stats, "correct_rejection")) or (id == Endings.COMPASSION and Endings.has_miguel(stats, "exception"))):
 		var art: Dictionary = Characters.MIGUEL_APPEARANCE
 		citizen.set_appearance(art["body"], art["clothes"], art["hair"], HAPPY, art["accessory"])
 		citizen.show()

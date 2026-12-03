@@ -24,6 +24,8 @@ const StoryCalendar = preload("res://systems/story_calendar.gd")
 const StoryPerformance = preload("res://systems/story_performance.gd")
 const Outcomes = preload("res://systems/story_outcomes.gd")
 const Recurring = preload("res://systems/recurring_characters.gd")
+const Returning = preload("res://systems/returning_citizens.gd")
+const ArcadeRun = preload("res://systems/arcade_run.gd")
 const ENDING_SCENE := "res://scenes/gameplay/ending.tscn"
 const TUTORIAL_APPEARANCE := {
 	"gender": "female",
@@ -84,6 +86,11 @@ var featured_decision := ""
 var day_stats: Dictionary = StoryPerformance.fresh()
 var exception_pending := false
 var exception_timer_was_paused := false
+var arcade := ArcadeRun.new()
+var arcade_hud: Label
+var arcade_notice := "Call the next applicant to begin."
+var arcade_end_reason := "Time is up."
+var return_visit: Dictionary = {}
 
 
 func _ready() -> void:
@@ -91,8 +98,8 @@ func _ready() -> void:
 	camera.position = CITIZEN_VIEW
 
 	citizen.hide()
-	speaker_button.visible = GameManager.is_story_mode()
-	document_desk.reference_tools.visible = GameManager.is_story_mode()
+	speaker_button.show()
+	document_desk.reference_tools.show()
 	speaker_button.pressed.connect(_on_speaker_pressed)
 	speaker_caption_timer.timeout.connect(speaker_announcement.hide)
 	document_desk.close_up.approval_confirmed.connect(_approve_application)
@@ -111,7 +118,14 @@ func _ready() -> void:
 	set_process(false)
 
 	if GameManager.is_arcade_mode():
-		await spawn_citizen()
+		shift_date = StoryCalendar.date_for_day(5)
+		shift_date_label.text = "ARCADE"
+		shift_date_label.show()
+		shift_clock.show()
+		_create_arcade_hud()
+		_show_clock(ArcadeRun.START_SECONDS)
+		speaker_button.disabled = false
+		speaker_button.set_hinting(true)
 	else:
 		speaker_button.disabled = true
 		starting_citations = SaveManager.citations
@@ -152,7 +166,7 @@ func _on_window_opened() -> void:
 
 
 func _on_speaker_pressed() -> void:
-	if not GameManager.is_story_mode() or speaker_button.disabled or shift_closing or is_transitioning or not current_citizen.is_empty():
+	if speaker_button.disabled or shift_closing or is_transitioning or not current_citizen.is_empty():
 		return
 	if not day_one_guide.can_call():
 		return
@@ -162,12 +176,19 @@ func _on_speaker_pressed() -> void:
 	day_one_guide.on_call_started()
 	if shift_timer.is_stopped() and not day_one_guide.active:
 		day_one_guide.hide()
-		shift_timer.start(shift_seconds)
+		shift_timer.start(ArcadeRun.START_SECONDS if GameManager.is_arcade_mode() else shift_seconds)
 		set_process(true)
 	speaker_announcement.show()
 	SoundManager.call_next()
 	speaker_caption_timer.start(INTERCOM_CAPTION_SECONDS)
 	await spawn_citizen()
+	if GameManager.is_arcade_mode():
+		if shift_closing:
+			_complete_arcade()
+		elif current_citizen.is_empty():
+			speaker_button.disabled = false
+			speaker_button.set_hinting(true)
+		return
 	if current_case.get("is_tutorial", false) and not day_one_guide.active:
 		await _finish_tutorial_skip()
 		return
@@ -204,7 +225,10 @@ func _finish_tutorial_skip() -> void:
 
 
 func _approve_application() -> void:
-	if is_transitioning or is_submitting or current_case.is_empty() or not GameManager.is_story_mode() or not day_one_guide.can_submit():
+	if is_transitioning or is_submitting or current_case.is_empty() or not day_one_guide.can_submit():
+		return
+	if GameManager.is_arcade_mode():
+		await _submit_arcade(true, [])
 		return
 	var service := StoryServices.for_name(current_case["service"])
 	var violations: Array[String] = service.violated_rules(current_case, shift_date)
@@ -237,7 +261,10 @@ func _approve_application() -> void:
 
 
 func _reject_application(reasons: Array[String]) -> void:
-	await _submit_application(false, reasons)
+	if GameManager.is_arcade_mode():
+		await _submit_arcade(false, reasons)
+	else:
+		await _submit_application(false, reasons)
 
 
 func _submit_application(approved: bool, reasons: Array[String], deliberate_exception: bool = false) -> void:
@@ -270,7 +297,9 @@ func _submit_application(approved: bool, reasons: Array[String], deliberate_exce
 	if current_case.get("featured_story", false):
 		featured_decision = "approved" if approved else "rejected"
 	if not error.is_empty():
+		# Retain the hidden procedural record, including deliberate exceptions.
 		SaveManager.citations += 1
+	Returning.capture(day_stats, current_case, current_citizen, SaveManager.current_day, approved, correct, deliberate_exception)
 
 	document_desk.close_up.stamp_decision(approved)
 	await get_tree().create_timer(0.85, false).timeout
@@ -283,15 +312,7 @@ func _submit_application(approved: bool, reasons: Array[String], deliberate_exce
 	shift_timer.paused = false
 	await citizen.depart()
 
-	if not error.is_empty():
-		var feedback := error
-		if deliberate_exception:
-			feedback = "Recorded compassionate exception (procedural citation).\n" + Recurring.REASON
-		citation_popup.dialog_text = "%s\n\nCitations: %d" % [feedback, SaveManager.citations]
-		SoundManager.play_office(&"citation")
-		citation_popup.popup_centered()
-		await citation_popup.visibility_changed
-
+	# Story has no immediate citation dialog or citation sound. Daily report counts errors.
 	is_submitting = false
 	_finish_story_applicant(practice)
 
@@ -299,6 +320,7 @@ func _submit_application(approved: bool, reasons: Array[String], deliberate_exce
 func _finish_story_applicant(completed_practice := false) -> void:
 	current_case = {}
 	current_citizen = {}
+	return_visit = {}
 	is_transitioning = false
 	if completed_practice and not day_one_guide.rejection_practice:
 		speaker_button.disabled = false
@@ -323,6 +345,12 @@ func _process(_delta: float) -> void:
 
 
 func _show_clock(seconds_left: float) -> void:
+	if GameManager.is_arcade_mode():
+		var seconds := maxi(0, ceili(seconds_left))
+		shift_clock.text = "%02d:%02d" % [floori(seconds / 60.0), seconds % 60]
+		if is_instance_valid(arcade_hud):
+			arcade_hud.text = "%s  |  SCORE %d  |  LEVEL %d  |  CITATIONS %d/%d\n%s" % [shift_clock.text, arcade.score(), arcade.tier(), arcade.citations, ArcadeRun.STRIKE_LIMIT, arcade_notice]
+		return
 	var shift_progress := 1.0 - clampf(seconds_left / shift_seconds, 0.0, 1.0)
 	var hour := floori(lerpf(OPENING_HOUR, CLOSING_HOUR, shift_progress))
 	var display_hour := (hour + 11) % 12 + 1
@@ -334,6 +362,17 @@ func _show_clock(seconds_left: float) -> void:
 
 func _on_closing_time() -> void:
 	shift_closing = true
+	if GameManager.is_arcade_mode():
+		set_process(false)
+		speaker_button.disabled = true
+		speaker_button.set_hinting(false)
+		_show_clock(0.0)
+		# An accepted submission may finish its animations; unsubmitted cases expire.
+		if citation_popup.visible:
+			citation_popup.hide()
+		if not is_transitioning and not is_submitting:
+			_complete_arcade()
+		return
 	set_process(false)
 	_show_clock(0.0)
 	speaker_button.disabled = true
@@ -353,7 +392,7 @@ func _complete_shift() -> void:
 	var projected_trust := StoryPerformance.trust_after_day(SaveManager.public_trust, day_stats)
 	day_summary.publish(
 		SaveManager.current_day, applications_processed,
-		SaveManager.citations - starting_citations, featured_decision, SaveManager.citations,
+		int(day_stats["mistakes"]), featured_decision, 0,
 		Outcomes.notes(day_stats["outcomes"]), StoryPerformance.sentiment(projected_trust)
 	)
 	SoundManager.enter_summary()
@@ -377,6 +416,10 @@ func _save_completed_day() -> void:
 
 
 func _start_next_day() -> void:
+	if GameManager.is_arcade_mode():
+		SoundManager.play_ui(&"confirm")
+		get_tree().reload_current_scene()
+		return
 	if SaveManager.has_pending_ending():
 		SoundManager.play_ui(&"confirm")
 		get_tree().change_scene_to_file(ENDING_SCENE)
@@ -401,18 +444,15 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_F8 and OS.is_debug_build() and day_one_guide.active:
 			get_viewport().set_input_as_handled()
 			_skip_tutorial()
-		elif event.keycode == KEY_R:
-			if GameManager.is_arcade_mode():
-				next_citizen()
-			elif OS.is_debug_build():
-				# Debug shortcut to preview a fresh applicant.
-				dismiss_story_applicant()
+		elif event.keycode == KEY_R and GameManager.is_story_mode() and OS.is_debug_build():
+			# Debug shortcut to preview a fresh Story applicant; Arcade has no skip.
+			dismiss_story_applicant()
 
 
 # MOUSE INPUT
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_submitting or day_summary.visible:
+	if is_submitting or day_summary.visible or (GameManager.is_arcade_mode() and shift_closing):
 		return
 
 	if event is InputEventMouseButton and event.pressed:
@@ -468,7 +508,17 @@ func spawn_citizen() -> void:
 	is_transitioning = true
 
 	var generated_citizen: Dictionary
-	if day_one_guide.active:
+	return_visit = {}
+	if GameManager.is_story_mode() and not day_one_guide.active:
+		return_visit = Returning.next_visit(SaveManager.weekly_stats, day_stats, SaveManager.current_day, applicants_called)
+	if not return_visit.is_empty():
+		generated_citizen = Returning.appearance(return_visit)
+		if generated_citizen.is_empty():
+			# Do not replace a saved identity with an unrelated portrait.
+			Returning.mark_seen(day_stats, return_visit)
+			return_visit = {}
+			generated_citizen = citizen_generator.generate()
+	elif day_one_guide.active:
 		generated_citizen = REJECTION_PRACTICE_APPEARANCE if day_one_guide.rejection_practice else TUTORIAL_APPEARANCE
 	elif GameManager.is_story_mode() and SaveManager.current_day == 2 and applicants_called == 0:
 		generated_citizen = Recurring.MIGUEL_APPEARANCE.duplicate()
@@ -481,24 +531,49 @@ func spawn_citizen() -> void:
 		return
 
 	current_citizen = generated_citizen
-	if GameManager.is_story_mode():
-		if day_one_guide.active:
+	if GameManager.is_arcade_mode():
+		current_case = arcade.generate(current_citizen["gender"], case_rng, shift_date)
+		MunicipalRecordGenerator.attach(current_case, current_citizen, citizen_generator, case_rng)
+		applicants_called += 1
+	elif GameManager.is_story_mode():
+		if not return_visit.is_empty():
+			current_case = Returning.corrected_case(return_visit, shift_date, case_rng) if Returning.needs_application(return_visit) else {}
+		elif day_one_guide.active:
 			current_case = MedicalAssistanceCase.tutorial_case(shift_date, day_one_guide.rejection_practice)
 		else:
 			current_case = StoryServices.generate(
 				SaveManager.current_day, applicants_called == 0, current_citizen["gender"], case_rng, shift_date
 			)
-		MunicipalRecordGenerator.attach(current_case, current_citizen, citizen_generator, case_rng)
-		if current_case.get("story_id", "") == "miguel_reyes":
-			current_case["municipal_anomaly"] = "normal"
-			current_case["municipal_delay"] = 1.0
+		if not current_case.is_empty():
+			MunicipalRecordGenerator.attach(current_case, current_citizen, citizen_generator, case_rng)
+			if not return_visit.is_empty():
+				Returning.restore_record(current_case, return_visit)
+			if current_case.get("story_id", "") == "miguel_reyes" or not return_visit.is_empty():
+				current_case["municipal_anomaly"] = "normal"
+				current_case["municipal_delay"] = 1.0
 		applicants_called += 1
 
 	apply_citizen_appearance()
 
 	await citizen.arrive()
 
-	if GameManager.is_story_mode():
+	if GameManager.is_arcade_mode():
+		if not shift_closing:
+			document_desk.show_packet(current_case, current_citizen)
+			arcade_notice = "Inspect the packet. Correct decisions add 5 seconds."
+		else:
+			_complete_arcade()
+	elif GameManager.is_story_mode():
+		if not return_visit.is_empty():
+			Returning.mark_seen(day_stats, return_visit)
+			var previous_pause := shift_timer.paused
+			shift_timer.paused = true
+			await decision_dialogue.play_lines([[return_visit["case"]["applicant_name"], Returning.dialogue(return_visit)]])
+			shift_timer.paused = previous_pause
+			if current_case.is_empty():
+				await citizen.depart()
+				_finish_story_applicant()
+				return
 		if current_case.get("story_id", "") == "miguel_reyes":
 			var was_paused := shift_timer.paused
 			shift_timer.paused = true
@@ -508,6 +583,87 @@ func spawn_citizen() -> void:
 		day_one_guide.on_applicant_arrived()
 
 	is_transitioning = false
+
+
+func _create_arcade_hud() -> void:
+	arcade_hud = Label.new()
+	arcade_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arcade_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arcade_hud.add_theme_font_size_override("font_size", 27)
+	arcade_hud.add_theme_color_override("font_outline_color", Color("#20170e"))
+	arcade_hud.add_theme_constant_override("outline_size", 9)
+	$ShiftUI.add_child(arcade_hud)
+	arcade_hud.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	arcade_hud.offset_left = -550.0
+	arcade_hud.offset_right = 550.0
+	arcade_hud.offset_top = 12.0
+	arcade_hud.offset_bottom = 84.0
+
+
+func _submit_arcade(approved: bool, reasons: Array[String]) -> void:
+	if shift_closing or is_transitioning or is_submitting or current_case.is_empty() or shift_timer.time_left <= 0.0:
+		return
+	is_transitioning = true
+	is_submitting = true
+	var service := StoryServices.for_name(current_case["service"])
+	var violations: Array[String] = service.violated_rules(current_case, shift_date)
+	var error := ApplicationCase.decision_error(violations, approved, reasons)
+	var correct := error.is_empty()
+	arcade.record(correct)
+	if correct:
+		shift_timer.start(shift_timer.time_left + ArcadeRun.TIME_REWARD)
+		closing_tick_played = false
+		arcade_notice = "Correct decision! +5 seconds"
+	else:
+		arcade_notice = "Citation issued: %s" % error
+		SoundManager.play_office(&"citation")
+		if arcade.finished():
+			arcade_end_reason = "Three citations received."
+			shift_closing = true
+			shift_timer.stop()
+			set_process(false)
+	_show_clock(shift_timer.time_left)
+	document_desk.close_up.stamp_decision(approved)
+	await get_tree().create_timer(0.45, false).timeout
+	document_desk.close_up.close()
+	switch_view(View.CITIZEN)
+	await document_desk.return_packet()
+	await citizen.depart()
+	if not correct and (not shift_closing or arcade.finished()):
+		citation_popup.dialog_text = "%s\n\n%s\n\nCitations: %d/%d" % [error, ApplicationEvidence.feedback(current_case, shift_date, service, violations, approved, reasons), arcade.citations, ArcadeRun.STRIKE_LIMIT]
+		citation_popup.popup_centered()
+		# The clock keeps running during feedback; expiry closes the dialog.
+		await citation_popup.visibility_changed
+	current_case = {}
+	current_citizen = {}
+	is_submitting = false
+	is_transitioning = false
+	if shift_closing:
+		_complete_arcade()
+	else:
+		speaker_button.disabled = false
+		speaker_button.set_hinting(true)
+
+
+func _complete_arcade() -> void:
+	if day_summary.visible:
+		return
+	shift_closing = true
+	shift_timer.stop()
+	set_process(false)
+	speaker_button.disabled = true
+	speaker_button.set_hinting(false)
+	speaker_caption_timer.stop()
+	speaker_announcement.hide()
+	pause_menu.pause_button.hide()
+	if is_instance_valid(arcade_hud):
+		arcade_hud.hide()
+	document_desk.clear_packet()
+	citizen.hide()
+	current_case = {}
+	current_citizen = {}
+	day_summary.publish_arcade(arcade_end_reason, arcade.processed, arcade.correct, arcade.citations, arcade.score(), arcade.tier())
+	SoundManager.enter_summary()
 
 
 func next_citizen() -> void:

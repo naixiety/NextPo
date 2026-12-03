@@ -17,8 +17,8 @@ const PACKET_RULES := {
 }
 
 
-static func assign(applicant: Dictionary, day: int, shift_date: int, rng: RandomNumberGenerator) -> void:
-	var weights: Vector2i = DIFFICULTY[clampi(day, 1, 5) - 1]
+static func assign(applicant: Dictionary, day: int, shift_date: int, rng: RandomNumberGenerator, arcade_weights := Vector2i(-1, -1)) -> void:
+	var weights: Vector2i = arcade_weights if arcade_weights.x >= 0 else DIFFICULTY[clampi(day, 1, 5) - 1]
 	var roll := rng.randi_range(1, 100)
 	var count := 0 if roll <= weights.x else (1 if roll <= weights.x + weights.y else 2)
 	applicant["document_fields"] = {}
