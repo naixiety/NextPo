@@ -66,6 +66,10 @@ const REJECTION_EXPRESSIONS := [WORRIED, SAD, SAD]
 @onready var continue_button: Button = %Continue
 
 
+func _ready() -> void:
+	continue_button.pressed.connect(SoundManager.play_ui.bind(&"click"))
+
+
 func play(approved: bool, reasons: Array[String], violations: Array[String], encounter: int) -> void:
 	speaker_name.text = "You"
 	line.text = "Your application is approved. Here are your documents." if approved else _rejection_line(reasons)
@@ -121,6 +125,7 @@ func choose_exception() -> String:
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		choices.add_child(button)
 		button.pressed.connect(func():
+			SoundManager.play_ui(&"select")
 			for child in choices.get_children():
 				(child as Button).disabled = true
 			exception_choice_made.emit(str(option[1]))

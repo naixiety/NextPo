@@ -14,21 +14,27 @@ const CREDITS = "res://scenes/menus/credits.tscn"
 
 
 func _ready() -> void:
+	SoundManager.enter_menu()
 	play_button.pressed.connect(_on_play_pressed)
 	help_button.pressed.connect(_on_help_pressed)
 	credits_button.pressed.connect(_on_credits_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
+	for button: Button in [play_button, help_button, credits_button, exit_button]:
+		button.mouse_entered.connect(SoundManager.play_ui.bind(&"hover"))
 
 
 func _on_play_pressed() -> void:
+	SoundManager.play_ui(&"confirm")
 	get_tree().change_scene_to_file(MODE_SELECT)
 
 
 func _on_help_pressed() -> void:
+	SoundManager.play_ui(&"click")
 	get_tree().change_scene_to_file(HELP)
 
 
 func _on_credits_pressed() -> void:
+	SoundManager.play_ui(&"click")
 	get_tree().change_scene_to_file(CREDITS)
 
 

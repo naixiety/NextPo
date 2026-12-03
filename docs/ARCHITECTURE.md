@@ -4,7 +4,7 @@ This describes the office prototype, including the first Story Mode changes. The
 
 ## Runtime and interaction
 
-- [Project settings](../project.godot) declare Godot 4.7 and GL Compatibility, with fullscreen startup, a non-resizable window, a 1920×1080 logical viewport, and canvas item stretching. The main scene and both autoloads are registered by UID.
+- [Project settings](../project.godot) declare Godot 4.7 and GL Compatibility, with fullscreen startup, a non-resizable window, a 1920×1080 logical viewport, and canvas item stretching. The main scene, GameManager, and SaveManager are registered by UID. SoundManager uses its project resource path.
 - [Intro](../scenes/intro/intro.gd) shows the IndieGo splash, then five narrated slides using one placeholder image. [Main Menu](../scenes/menus/main_menu.gd) links to Mode Select, Help, Credits, and Exit.
 - [Mode Select](../scenes/menus/mode_select.gd) handles Story New Game, overwrite confirmation, Continue, and Arcade Play. Both modes load the office. [GameManager](../systems/game_manager.gd) holds the active mode in memory. Gameplay currently uses it for logging.
 - [SaveManager](../systems/save_manager.gd) owns the single local JSON slot at `user://savegame.json` and the five-day limit. It writes a temporary file before replacing the active save. New Game starts day 1 with zero citations and 50 trust. The Story office calls `complete_day()` at the shift boundary. Continue reloads the last completed-day checkpoint. Arcade has no Story write path.
@@ -18,13 +18,14 @@ This describes the office prototype, including the first Story Mode changes. The
 - The shared [pause menu](../scenes/gameplay/pause_menu.tscn) runs above gameplay and remains active when the scene tree is paused. Story and Arcade gameplay timers and tweens pause with the tree. Confirming a return to the main menu clears the pause state.
 - The [morning memo](../scenes/gameplay/morning_memo.tscn) opens Days 1 and 5. The [supervisor guide](../scenes/gameplay/day_one_guide.gd) provides the Day 1 office tour and two untimed applicant cases. On Days 2–4 it reuses the spotlight for an untimed rulebook briefing, using the same service schedule as the first applicant. Closing the book returns to the window and enables calls. The office validates Day 1 practice decisions before counting work or issuing citations, and returns incorrect submissions to the guide for feedback.
 - After the stamp and packet return, [decision dialogue](../scenes/gameplay/decision_dialogue.tscn) displays the player’s reasoning and the citizen’s reply. The office pauses the shift timer during both lines and changes the citizen’s expression as the reply appears. Citizens depart before the citation popup or next-call cue. Selected case outcomes are passed to the newspaper. Friday's edition includes the cumulative citation count.
+- [SoundManager](../systems/sound_manager.gd) keeps title music and menu sounds playing across menu scenes. It fades into office ambience when play starts and switches to the newspaper track after closing. Accepted intercom calls alternate the two recordings. Paper, footsteps, PC failures, stamps, and citations use gameplay events. Playback offsets tighten the cue timing while preserving the original recordings. The [audio bus layout](../default_bus_layout.tres) separates Music, Ambience, and SFX, with UI routed through SFX. Pausing freezes office audio and keeps pause-menu sounds available.
 
 ## Assets and sources
 
 - `assets/characters/` contains six bodies, six clothing sprites, six hair sprites, and five expressions. All 23 are 2048×2048. The accessory folder is empty.
 - `assets/backgrounds/` and `assets/branding/` contain the office and menu imagery, standalone desk art, logos, and intro placeholder. The standalone desk image is currently unused. `fonts/` and `themes/` provide UI typography and the shared theme.
 - The project-wide [UI theme](../themes/main_theme.tres) uses Stamp, with Achiello Rough for characters Stamp lacks. Document close-up fields and the open rulebook use Achiello Rough Regular. The registrar's signature uses Achiello Rough Italic. Existing menus can override the shared font for specific text.
-- `assets/documents/` contains base document textures, unsigned medical and business variants, tear and stain overlays, and approval and rejection stamps. The tutorial and UI scene folders are empty. Case, rule, and service data and audio folders are also empty. The existing top-level `documents/` folder contains no reference material.
+- `assets/documents/` contains base document textures, unsigned medical and business variants, tear and stain overlays, and approval and rejection stamps. `audio/` holds the menu and newspaper music, office ambience, and effects. The tutorial and UI scene folders are empty. Case, rule, and service data folders are also empty. The existing top-level `documents/` folder contains no reference material.
 
 ## Gaps and technical concerns
 

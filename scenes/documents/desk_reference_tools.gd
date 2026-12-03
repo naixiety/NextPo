@@ -82,7 +82,7 @@ var crash_pending := false
 
 func _ready() -> void:
 	rulebook_button.pressed.connect(_open_rulebook)
-	close_rulebook_button.pressed.connect(_close_rulebook)
+	close_rulebook_button.pressed.connect(_close_rulebook.bind(true))
 	monitor.pressed.connect(_start_lookup)
 	lookup_timer.timeout.connect(_show_record)
 	rejection_button.pressed.connect(_confirm_rejection)
@@ -156,7 +156,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif is_rulebook_open() and event.is_action_pressed("ui_cancel"):
 		if not close_rulebook_button.disabled:
-			_close_rulebook()
+			_close_rulebook(true)
 		get_viewport().set_input_as_handled()
 
 
@@ -198,6 +198,7 @@ func _turn_page(direction: int) -> void:
 	if new_index < 0 or new_index >= page_titles.size():
 		return
 	page_index = new_index
+	SoundManager.play_office(&"page_flip")
 	_show_page()
 
 
@@ -205,6 +206,8 @@ func _open_bookmark(title: String) -> void:
 	var index := page_titles.find(title)
 	if index == -1:
 		return
+	if index != page_index:
+		SoundManager.play_office(&"page_flip")
 	page_index = index
 	_show_page()
 
@@ -224,7 +227,9 @@ func _show_page() -> void:
 	close_rulebook_button.disabled = not required_reading_page.is_empty()
 
 
-func _close_rulebook() -> void:
+func _close_rulebook(closed_by_player := false) -> void:
+	if closed_by_player:
+		SoundManager.play_ui(&"back")
 	rulebook_overlay.hide()
 	if selecting_reasons:
 		selecting_reasons = false
@@ -287,6 +292,7 @@ func _add_rule_section(title: String, descriptions: Dictionary, required_documen
 		entry.add_child(check)
 		check.hide()
 		check.toggled.connect(_update_confirmation)
+		check.pressed.connect(SoundManager.play_ui.bind(&"toggle"))
 		reason_checks[rule_id] = check
 		reason_pages[rule_id] = title
 		if is_packet:
@@ -352,6 +358,7 @@ func _selected_reasons() -> Array[String]:
 func _start_lookup() -> void:
 	if not allow_lookup or monitor.disabled or applicant.is_empty() or is_rulebook_open():
 		return
+	SoundManager.play_office(&"pc_click")
 	records_ui.show()
 	match lookup_state:
 		"idle":
@@ -386,6 +393,8 @@ func _show_record() -> void:
 		lookup_state = "error"
 		lookup_error = "Lookup failed"
 		monitor_status.text = "Lookup failed. Click to retry."
+		if records_ui.visible:
+			SoundManager.play_office(&"pc_error")
 		records_ui.show_error(lookup_error)
 		return
 	lookup_state = "ready"
@@ -399,6 +408,7 @@ func _render_results() -> void:
 
 
 func _on_profile_opened(profile: Dictionary) -> void:
+	SoundManager.play_ui(&"select")
 	if crash_pending and crash_timer.is_stopped():
 		crash_timer.start(0.9)
 	# Tutorial advances when a profile is inspected, not merely when lookup ends.
@@ -412,4 +422,5 @@ func _crash_during_inspection() -> void:
 	lookup_state = "error"
 	lookup_error = "Municipal Records closed unexpectedly"
 	monitor_status.text = "System crashed. Click to reopen."
+	SoundManager.play_office(&"pc_error")
 	records_ui.reset()

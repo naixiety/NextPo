@@ -67,14 +67,17 @@ func update_page() -> void:
 
 
 func _on_previous_pressed() -> void:
+	SoundManager.play_ui(&"select")
 	current_page -= 1
 	update_page()
 
 
 func _on_next_pressed() -> void:
+	SoundManager.play_ui(&"select")
 	current_page += 1
 	update_page()
 
 
 func _on_back_pressed() -> void:
+	SoundManager.play_ui(&"back")
 	get_tree().change_scene_to_file(MAIN_MENU)

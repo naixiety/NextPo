@@ -15,6 +15,7 @@ func _ready() -> void:
 	if not SaveManager.has_pending_ending():
 		get_tree().change_scene_to_file.call_deferred(MAIN_MENU)
 		return
+	SoundManager.enter_summary()
 	var id: String = SaveManager.pending_ending
 	var stats: Dictionary = SaveManager.weekly_stats
 	title.text = Endings.title(id)
