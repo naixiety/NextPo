@@ -3,7 +3,7 @@ extends Control
 signal rejection_confirmed(reasons: Array[String])
 signal rejection_cancelled
 signal rulebook_opened
-signal record_ready
+signal record_ready(profile: Dictionary)
 signal lookup_started
 
 const MunicipalRecords = preload("res://scenes/documents/municipal_records.gd")
@@ -18,6 +18,9 @@ const GENERAL_SECTION := "All applications"
 @onready var rules: VBoxContainer = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Rules
 @onready var selection_prompt: Label = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/SelectionPrompt
 @onready var rejection_button: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/ConfirmRejection
+@onready var previous_page: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/Previous
+@onready var next_page: Button = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/Next
+@onready var page_number: Label = $ReferenceOverlay/RulebookOverlay/Center/Book/Margin/Contents/Navigation/PageNumber
 @onready var monitor: Button = $Monitor
 @onready var monitor_status: Label = $Monitor/Status
 @onready var record_photo: Control = $Monitor/Photo
@@ -27,10 +30,14 @@ var applicant: Dictionary = {}
 var appearance: Dictionary = {}
 var selecting_reasons := false
 var reason_checks: Dictionary[String, CheckBox] = {}
+var reason_pages: Dictionary[String, String] = {}
 var rule_labels: Array[Label] = []
 var rule_sections: Dictionary[String, VBoxContainer] = {}
+var page_titles: Array[String] = []
+var page_index := 0
 var allow_rulebook_open := true
 var allow_lookup := true
+var required_reading_page := ""
 var records_ui = MunicipalRecords.new()
 var crash_timer := Timer.new()
 var lookup_state := "idle"
@@ -46,6 +53,8 @@ func _ready() -> void:
 	monitor.pressed.connect(_start_lookup)
 	lookup_timer.timeout.connect(_show_record)
 	rejection_button.pressed.connect(_confirm_rejection)
+	previous_page.pressed.connect(_turn_page.bind(-1))
+	next_page.pressed.connect(_turn_page.bind(1))
 	$ReferenceOverlay.add_child(records_ui)
 	records_ui.close_requested.connect(close_records)
 	records_ui.retry_requested.connect(_begin_lookup)
@@ -97,12 +106,21 @@ func close_records() -> void:
 	records_ui.hide()
 
 
+func service_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	for title: String in rule_sections.keys():
+		if title != GENERAL_SECTION:
+			names.append(title)
+	return names
+
+
 func _input(event: InputEvent) -> void:
 	if is_records_open() and event.is_action_pressed("ui_cancel"):
 		close_records()
 		get_viewport().set_input_as_handled()
 	elif is_rulebook_open() and event.is_action_pressed("ui_cancel"):
-		_close_rulebook()
+		if not close_rulebook_button.disabled:
+			_close_rulebook()
 		get_viewport().set_input_as_handled()
 
 
@@ -124,17 +142,37 @@ func _show_rulebook(select_reasons: bool) -> void:
 	for check in reason_checks.values():
 		check.set_pressed_no_signal(false)
 		check.visible = select_reasons
+	page_titles.clear()
 	for section_title in rule_sections:
-		rule_sections[section_title].visible = (
-			not select_reasons or section_title == GENERAL_SECTION
-			or section_title == applicant.get("service", "")
-		)
+		if not select_reasons or section_title == GENERAL_SECTION or section_title == applicant.get("service", ""):
+			page_titles.append(section_title)
+	page_index = page_titles.size() - 1 if select_reasons else 0
+	_show_page()
 	rejection_button.visible = select_reasons
 	rejection_button.disabled = true
 	selection_prompt.visible = select_reasons
 	close_rulebook_button.text = "Back to application" if select_reasons else "Close"
 	rulebook_overlay.show()
 	close_rulebook_button.grab_focus()
+
+
+func _turn_page(direction: int) -> void:
+	var new_index := page_index + direction
+	if new_index < 0 or new_index >= page_titles.size():
+		return
+	page_index = new_index
+	_show_page()
+
+
+func _show_page() -> void:
+	if page_titles[page_index] == required_reading_page:
+		required_reading_page = ""
+	for title in rule_sections:
+		rule_sections[title].visible = title == page_titles[page_index]
+	page_number.text = "Page %d of %d" % [page_index + 1, page_titles.size()]
+	previous_page.disabled = page_index == 0
+	next_page.disabled = page_index == page_titles.size() - 1
+	close_rulebook_button.disabled = not required_reading_page.is_empty()
 
 
 func _close_rulebook() -> void:
@@ -152,13 +190,13 @@ func _build_rules() -> void:
 
 func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 	var section := VBoxContainer.new()
-	section.add_theme_constant_override("separation", 8)
+	section.add_theme_constant_override("separation", 17)
 	rules.add_child(section)
 	rule_sections[title] = section
 
 	var heading := Label.new()
 	heading.text = title
-	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_font_size_override("font_size", 38)
 	heading.add_theme_color_override("font_color", Color("#382819"))
 	section.add_child(heading)
 
@@ -166,14 +204,15 @@ func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 		var description: String = descriptions[rule_id]
 		var label := Label.new()
 		label.text = description
-		label.add_theme_font_size_override("font_size", 23)
+		label.add_theme_font_size_override("font_size", 29)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_color_override("font_color", Color("#382819"))
 		section.add_child(label)
 		rule_labels.append(label)
 
 		var check := CheckBox.new()
 		check.text = description
-		check.add_theme_font_size_override("font_size", 23)
+		check.add_theme_font_size_override("font_size", 29)
 		check.add_theme_color_override("font_color", Color("#382819"))
 		check.add_theme_color_override("font_hover_color", Color("#5f3519"))
 		check.add_theme_color_override("font_pressed_color", Color("#382819"))
@@ -187,6 +226,7 @@ func _add_rule_section(title: String, descriptions: Dictionary) -> void:
 		check.hide()
 		check.toggled.connect(_update_confirmation)
 		reason_checks[rule_id] = check
+		reason_pages[rule_id] = title
 
 
 func _update_confirmation(_checked: bool) -> void:
@@ -205,7 +245,7 @@ func _confirm_rejection() -> void:
 func _selected_reasons() -> Array[String]:
 	var selected: Array[String] = []
 	for rule_id in reason_checks:
-		if reason_checks[rule_id].is_visible_in_tree() and reason_checks[rule_id].button_pressed:
+		if page_titles.has(reason_pages[rule_id]) and reason_checks[rule_id].button_pressed:
 			selected.append(rule_id)
 	return selected
 
@@ -259,11 +299,11 @@ func _render_results() -> void:
 	records_ui.show_results(records)
 
 
-func _on_profile_opened(_profile: Dictionary) -> void:
+func _on_profile_opened(profile: Dictionary) -> void:
 	if crash_pending and crash_timer.is_stopped():
 		crash_timer.start(0.9)
 	# Tutorial advances when a profile is inspected, not merely when lookup ends.
-	record_ready.emit()
+	record_ready.emit(profile)
 
 
 func _crash_during_inspection() -> void:

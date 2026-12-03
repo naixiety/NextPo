@@ -21,7 +21,7 @@ The planned paper documents are Application Form, Government ID, Medical Certifi
 
 Normal lookup takes one second; occasional slow lookup takes 1.1–3 seconds. A failed lookup or simulated crash can be retried without changing the record set. Closing the panel does not interrupt a pending lookup. Day 1 tutorial uses Elena's single valid profile and no technical anomalies. Suggested initial technical anomaly rates: 8% slow, 2% failed lookup, 2% simulated crash, otherwise normal; playtest before tuning.
 
-The MASA Rulebook covers all services. It has general rules for citizenship, identity, and document condition, followed by each service's own requirements. Any tear or stain makes a document invalid.
+The MASA Rulebook covers all services. Its first page lists general rules for citizenship, identity, and document condition. Each service has its own page. When rejecting, the book opens to the active service and preserves selected reasons when switching to the general page. Any tear or stain makes a document invalid.
 
 ### Applicant encounter
 
@@ -33,7 +33,7 @@ The MASA Rulebook covers all services. It has general rules for citizenship, ide
 
 The timer applies to the working day. Application form checkboxes are planned as hold-to-confirm interactions. Cases may appear ambiguous, and their outcome is evaluated against established procedural rules. Document processing is the primary interaction. There is currently no dialogue system planned.
 
-The wall clock above the service window shows the Story date and whole hour. Day 1 is Monday, 4 May 2026, and the date advances one day per completed shift through Friday, 8 May. The first regular NEXT PO! call starts the shift, and five real minutes take the clock from 8AM to 5PM. Time continues during document inspection, rulebook use, and PC lookup. At closing time, stop calling new applicants and let the current applicant's encounter finish. If there is no active applicant, end the shift immediately. The day summary shows applications processed and citations issued during that shift.
+The wall clock above the service window shows the Story date and whole hour. Day 1 is Monday, 4 May 2026, and the date advances one day per completed shift through Friday, 8 May. After the tutorial, a short message explains that the next NEXT PO! call starts the shift. Five real minutes take the clock from 8AM to 5PM. Time continues during document inspection, rulebook use, and PC lookup. At closing time, stop calling new applicants and let the current applicant's encounter finish. If there is no active applicant, end the shift immediately. The day summary shows applications processed and citations issued during that shift.
 
 The Government ID remains valid through its printed expiry date. It fails the expiry check when the Story date is later than the printed expiry date. Randomized cases can include an ID that expires today or one that expired yesterday.
 
@@ -57,7 +57,7 @@ After the working day, a newspaper scene shows consequences for selected applica
 
 Monday and Tuesday open with supervisor memos at 8AM. Monday explains the hospital referral intake. Tuesday explains that the college has released tuition assessments and the window will now accept both services.
 
-Day 1 begins with an untimed office tour, followed by Elena Reyes, a fixed Medical Assistance applicant whose documents and record meet the requirements. The tutorial is mandatory in release builds. It dims the scene around the part being explained and limits gameplay interactions to the active step. Pause remains available. The player learns the service window, speaker, clock, PC, pass-through, rulebook, and desk, then uses the real controls to process Elena's request. The tutorial highlights document evidence and compares her ID and municipal record side by side. The player still chooses whether to approve or reject, and The San Ignacio Chronicle reports the result. A temporary F8 shortcut skips the tutorial in debug builds.
+Day 1 begins with an untimed office tour, followed by Elena Reyes, a fixed Medical Assistance applicant whose documents and record meet the requirements. The tour dims the scene around the part being explained and limits gameplay interactions to the active step. Supervisor prompts appear letter by letter and introduce the currently playable services. Pause and Skip tutorial remain available. Skipping goes straight to the regular shift, which still starts on the next call. The player learns the service window, speaker, clock, PC, pass-through, rulebook, and desk, then uses the real controls to process the first request. The tutorial highlights document evidence and supports an identity comparison. The player still chooses whether to approve or reject, and The San Ignacio Chronicle reports the result. F8 remains a debug shortcut for skipping.
 
 ## Unresolved design decisions
 

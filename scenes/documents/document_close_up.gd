@@ -49,6 +49,7 @@ func _ready() -> void:
 
 func open_document(document_id: String, base_art: Texture2D, applicant: Dictionary, appearance: Dictionary) -> void:
 	close()
+	current_document_id = document_id
 	paper.texture = base_art
 	var name_text: String = applicant["applicant_name"]
 	var birth_date: String = applicant["birth_date"]
@@ -102,7 +103,6 @@ func open_document(document_id: String, base_art: Texture2D, applicant: Dictiona
 			_write(_pesos(applicant["amount_requested"]), 590, 1442)
 			_write_registrar_signature(applicant["school_certification_signed"])
 
-	current_document_id = document_id
 	_set_decision_controls()
 	is_id = document_id == "government_id"
 	overlay.show()
@@ -273,7 +273,13 @@ func _write(value: String, x: float, center_y: float, font: Font = DOCUMENT_FONT
 	var field := Label.new()
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	field.add_theme_color_override("font_color", INK)
-	field.add_theme_font_size_override("font_size", 44)
+	var font_size := 50
+	match current_document_id:
+		"government_id":
+			font_size = 56
+		"school_certification":
+			font_size = 48
+	field.add_theme_font_size_override("font_size", font_size)
 	field.add_theme_font_override("font", font)
 	paper.add_child(field)
 	field.text = value

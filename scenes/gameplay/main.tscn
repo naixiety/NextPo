@@ -28,6 +28,8 @@ content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
 bg_color = Color(0.13, 0.1, 0.08, 0.94)
+border_width_left = 4
+border_color = Color(0.91, 0.73, 0.40, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -44,12 +46,12 @@ centered = false
 unique_name_in_owner = true
 visible = false
 offset_left = 831.0
-offset_top = 134.0
+offset_top = 131.0
 offset_right = 1089.0
-offset_bottom = 161.0
+offset_bottom = 162.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.10, 0.09, 0.08, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 25
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -57,11 +59,11 @@ vertical_alignment = 1
 unique_name_in_owner = true
 visible = false
 offset_left = 831.0
-offset_top = 161.0
+offset_top = 162.0
 offset_right = 1089.0
-offset_bottom = 206.0
+offset_bottom = 209.0
 theme_override_colors/font_color = Color(0.1, 0.09, 0.08, 1)
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 40
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -165,7 +167,7 @@ unique_name_in_owner = true
 visible = false
 offset_left = 34.0
 offset_top = 22.0
-offset_right = 534.0
+offset_right = 614.0
 offset_bottom = 90.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_guide")
@@ -176,11 +178,29 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
+[node name="Header" type="HBoxContainer" parent="ShiftUI/DayOneGuide/Content"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Supervisor" type="Label" parent="ShiftUI/DayOneGuide/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.61, 1)
+theme_override_font_sizes/font_size = 23
+text = "MASA Supervisor"
+
+[node name="SkipTutorial" type="Button" parent="ShiftUI/DayOneGuide/Content/Header"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Skip tutorial"
+
 [node name="Hint" type="Label" parent="ShiftUI/DayOneGuide/Content" unique_id=1773626454]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 29
 vertical_alignment = 1
 autowrap_mode = 2
+visible_characters_behavior = 1
 
 [node name="Comparison" type="HBoxContainer" parent="ShiftUI/DayOneGuide/Content"]
 visible = false
@@ -198,7 +218,8 @@ mouse_filter = 2
 
 [node name="Caption" type="Label" parent="ShiftUI/DayOneGuide/Content/Comparison/Id"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 27
+text = "Government ID"
 horizontal_alignment = 1
 
 [node name="Record" type="VBoxContainer" parent="ShiftUI/DayOneGuide/Content/Comparison"]
@@ -211,14 +232,15 @@ mouse_filter = 2
 
 [node name="Caption" type="Label" parent="ShiftUI/DayOneGuide/Content/Comparison/Record"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 27
+text = "Municipal record"
 horizontal_alignment = 1
 
 [node name="Continue" type="Button" parent="ShiftUI/DayOneGuide/Content"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 28
 text = "Continue"
 
 [node name="DaySummary" parent="ShiftUI" unique_id=1610930991 instance=ExtResource("8_news")]

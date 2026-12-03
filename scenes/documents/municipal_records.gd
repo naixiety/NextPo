@@ -25,7 +25,7 @@ func _ready() -> void:
 	# Leave the upper-left tutorial guide and upper-right pause control accessible.
 	panel = PanelContainer.new()
 	add_child(panel)
-	panel.anchor_left = 0.29
+	panel.anchor_left = 0.34
 	panel.anchor_top = 0.12
 	panel.anchor_right = 0.96
 	panel.anchor_bottom = 0.92

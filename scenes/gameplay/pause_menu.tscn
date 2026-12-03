@@ -26,7 +26,7 @@ offset_top = 24.0
 offset_right = -32.0
 offset_bottom = 76.0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 31
 text = "Pause"
 
 [node name="Overlay" type="Control" parent="."]
@@ -67,14 +67,14 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 30
 text = "Resume"
 
 [node name="QuitToMenu" type="Button" parent="Overlay/Center/Panel/Contents"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 30
 text = "Quit to Main Menu"
 
 [node name="QuitConfirmation" type="ConfirmationDialog" parent="."]

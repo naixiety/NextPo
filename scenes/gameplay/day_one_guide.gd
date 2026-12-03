@@ -1,5 +1,7 @@
 extends PanelContainer
 
+signal skip_requested
+
 const DocumentPortrait = preload("res://scenes/documents/document_portrait.gd")
 const DOCUMENTS := ["application_form", "government_id", "medical_certificate", "hospital_bill"]
 const DOCUMENT_NAMES := ["Application Form", "Government ID", "Medical Certificate", "Hospital Bill"]
@@ -11,6 +13,7 @@ const FIELD_BOUNDS := [
 ]
 const SHADE := Color(0.06, 0.05, 0.05, 0.45)
 const OUTLINE := Color(1.0, 0.89, 0.61, 0.85)
+const SECONDS_PER_LETTER := 0.018
 
 enum Step {
 	WINDOW, SPEAKER, CLOCK, PC, PASS_THROUGH, TOUR_SCROLL_DOWN, BOOK, DESK,
@@ -21,6 +24,7 @@ enum Step {
 
 @onready var hint: Label = $Content/Hint
 @onready var continue_button: Button = $Content/Continue
+@onready var skip_button: Button = $Content/Header/SkipTutorial
 @onready var comparison: HBoxContainer = $Content/Comparison
 @onready var spotlight: Control = $"../TutorialSpotlight"
 
@@ -34,11 +38,13 @@ var reference_tools: Control
 var focus_target: Control
 var focus_region := Rect2()
 var date_text := ""
+var typing_tween: Tween
 
 
 func _ready() -> void:
 	set_process(false)
 	continue_button.pressed.connect(_continue_tour)
+	skip_button.pressed.connect(func(): skip_requested.emit())
 	spotlight.draw.connect(_draw_spotlight)
 
 
@@ -56,7 +62,9 @@ func begin(speaker_button: Control, document_desk: Control, story_date: String) 
 	reference_tools.rulebook_overlay.visibility_changed.connect(_on_rulebook_visibility)
 	reference_tools.lookup_started.connect(_on_lookup_started)
 	reference_tools.record_ready.connect(_on_record_ready)
+	reference_tools.records_ui.visibility_changed.connect(_on_records_visibility)
 	active = true
+	skip_button.show()
 	show()
 	spotlight.show()
 	set_process(true)
@@ -67,6 +75,8 @@ func finish() -> void:
 	if not active:
 		return
 	active = false
+	skip_button.hide()
+	_reveal_prompt()
 	desk.inspection_enabled = true
 	desk.drag_enabled = true
 	desk.drag_limit = Vector2.ZERO
@@ -74,10 +84,17 @@ func finish() -> void:
 	close_up.allow_player_close = true
 	reference_tools.allow_rulebook_open = true
 	reference_tools.allow_lookup = true
+	reference_tools.required_reading_page = ""
+	reference_tools.close_rulebook_button.disabled = false
 	close_up.set_decisions_available(true)
 	set_process(false)
 	spotlight.hide()
 	hide()
+
+
+func show_shift_start_message() -> void:
+	_prompt("Your shift is about to begin. Click the round speaker when you’re ready.")
+	show()
 
 
 func can_submit() -> bool:
@@ -160,18 +177,25 @@ func _on_lookup_started() -> void:
 		_go_to(Step.WAIT_RECORD)
 
 
-func _on_record_ready() -> void:
+func _on_record_ready(profile: Dictionary) -> void:
 	if not active or step != Step.WAIT_RECORD:
 		return
-	comparison.get_node("Id/Caption").text = "Government ID\n%s" % desk.applicant["applicant_name"]
-	comparison.get_node("Record/Caption").text = "Municipal record\n%s" % desk.applicant["municipal_record_name"]
-	for path in ["Id/Photo", "Record/Photo"]:
-		DocumentPortrait.add_layers(comparison.get_node(path), desk.appearance, Rect2(0, 0, 132, 132))
+	var portrait_bounds := Rect2(0, 0, 132, 132)
+	DocumentPortrait.add_layers(comparison.get_node("Id/Photo"), desk.appearance, portrait_bounds)
+	DocumentPortrait.add_layers(comparison.get_node("Record/Photo"), profile["appearance"], portrait_bounds)
 	_go_to(Step.COMPARE)
+
+
+func _on_records_visibility() -> void:
+	if active and step in [Step.WAIT_RECORD, Step.COMPARE]:
+		focus_target = _records_focus_target()
 
 
 func _continue_tour() -> void:
 	if active and continue_button.visible:
+		if typing_tween and typing_tween.is_running():
+			_reveal_prompt()
+			return
 		if step == Step.COMPARE:
 			reference_tools.close_records()
 		_go_to(step + 1)
@@ -206,21 +230,26 @@ func _go_to(next_step: int) -> void:
 		Step.TOUR_SCROLL_DOWN:
 			_prompt("Scroll down to see your desk.")
 		Step.BOOK:
-			_prompt("The red rulebook lists the general municipal rules and the requirements for each service.", reference_tools.rulebook_button, Rect2(), true)
+			var services: PackedStringArray = reference_tools.service_names()
+			var overview := "The rulebook covers %d services: %s. Each service has its own page." % [
+				services.size(), ", ".join(services)
+			]
+			_prompt(overview, reference_tools.rulebook_button, Rect2(), true)
 		Step.DESK:
 			_prompt("The center of the desk is your workspace. Spread out papers here to read them.", null, Rect2(360, 1435, 1020, 470), true)
 		Step.TOUR_SCROLL_UP:
 			_prompt("Scroll up to the window. Let’s call your first applicant.")
 		Step.CALL:
-			_prompt("Click the round speaker to call Elena Reyes.", speaker, Rect2())
+			_prompt("Click the round speaker to call your first citizen.", speaker, Rect2())
 		Step.ARRIVAL:
-			_prompt("Elena is coming to the window with her paperwork.", null, Rect2(690, 300, 490, 645))
+			_prompt("Your first citizen is bringing paperwork to the window.", null, Rect2(690, 300, 490, 645))
 		Step.SCROLL_TO_PAPERS:
-			_prompt("Scroll down to see the papers Elena handed you.")
+			_prompt("Scroll down to see the papers your first citizen handed you.")
 		Step.OPEN_BOOK:
+			reference_tools.required_reading_page = "Medical Assistance"
 			_prompt("Click the red rulebook to check what Medical Assistance requires.", reference_tools.rulebook_button, Rect2())
 		Step.READ_BOOK:
-			_prompt("Find the Medical Assistance section, then click Close.", _rulebook_panel(), Rect2())
+			_prompt("Turn to the Medical Assistance page, then click Close.", _rulebook_panel(), Rect2())
 		Step.SELECT_FORM:
 			var form: Control = desk.get_paper(DOCUMENTS[0])
 			_prompt("Click the Application Form once to select it.", form, Rect2())
@@ -235,22 +264,22 @@ func _go_to(next_step: int) -> void:
 			_prompt(instruction, paper, Rect2())
 		Step.READ_PAPER:
 			var instructions := [
-				"Check Request Type. Elena is applying for Medical Assistance, so use that part of the rulebook.",
-				"Compare this expiry date with today’s date, %s. An ID is valid through its printed date." % date_text,
+				"Check Request Type. This application is for Medical Assistance, so use that page of the rulebook.",
+				"Read the ID name and compare the expiry date with today, %s. An ID is valid through its printed date." % date_text,
 				"Check the attending physician’s signature here. An unsigned certificate is invalid.",
-				"Find the remaining balance. This statement shows what Elena still owes the hospital.",
+				"Find the remaining balance. It shows what the applicant still owes the hospital.",
 			]
 			_prompt(instructions[paper_index], close_up.paper, FIELD_BOUNDS[paper_index], true)
 		Step.CLOSE_PAPER:
 			_prompt("Click Close to put this document back on the desk.", close_up.close_button, Rect2())
 		Step.SCROLL_TO_PC:
-			_prompt("Scroll up to the window to verify Elena’s municipal record.")
+			_prompt("Scroll up to the window to verify your first citizen’s municipal record.")
 		Step.LOOKUP:
-			_prompt("Click the monitor to look up Elena’s municipal record.", reference_tools.monitor, Rect2())
+			_prompt("Click the monitor to look up the citizen’s record.", reference_tools.monitor, Rect2())
 		Step.WAIT_RECORD:
-			_prompt("After the lookup, click Elena’s name. Reopen the monitor if you close it.", reference_tools.records_ui.panel)
+			_prompt("When the lookup finishes, click the first citizen’s record. You can reopen it from the monitor.", _records_focus_target())
 		Step.COMPARE:
-			_prompt("Compare Elena’s name, photo, birth date and barangay with her documents. Click Continue when done.", reference_tools.records_ui.panel, Rect2(), true)
+			_prompt("Compare the portraits below, then check the profile’s name, birth date, and address against the ID.", _records_focus_target(), Rect2(), true)
 		Step.SCROLL_TO_FORM:
 			_prompt("Scroll down to the desk to make your decision.")
 		Step.OPEN_DECISION:
@@ -267,14 +296,28 @@ func _rulebook_panel() -> Control:
 	return reference_tools.rulebook_overlay.get_node("Center/Book")
 
 
+func _records_focus_target() -> Control:
+	return reference_tools.records_ui.panel if reference_tools.is_records_open() else reference_tools.monitor
+
+
 func _prompt(text: String, target: Control = null, region := Rect2(), show_continue := false) -> void:
+	_reveal_prompt()
 	hint.text = text
+	hint.visible_characters = 0
+	typing_tween = create_tween()
+	typing_tween.tween_property(hint, "visible_ratio", 1.0, minf(text.length() * SECONDS_PER_LETTER, 2.4))
 	focus_target = target
 	focus_region = region
 	continue_button.visible = show_continue
 	if show_continue:
 		continue_button.grab_focus()
 	spotlight.queue_redraw()
+
+
+func _reveal_prompt() -> void:
+	if typing_tween and typing_tween.is_running():
+		typing_tween.kill()
+	hint.visible_characters = -1
 
 
 func _control_bounds(target: Control, region := Rect2()) -> Rect2:

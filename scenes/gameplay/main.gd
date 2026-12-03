@@ -82,6 +82,7 @@ func _ready() -> void:
 	day_summary.retry_save_button.pressed.connect(_save_completed_day)
 	day_summary.return_to_menu.pressed.connect(_return_to_menu)
 	pause_menu.quit_requested.connect(_return_to_menu)
+	day_one_guide.skip_requested.connect(_skip_tutorial)
 	morning_memo.window_opened.connect(_on_window_opened)
 	set_process(false)
 
@@ -113,11 +114,15 @@ func _on_speaker_pressed() -> void:
 	speaker_button.disabled = true
 	day_one_guide.on_call_started()
 	if shift_timer.is_stopped() and not day_one_guide.active:
+		day_one_guide.hide()
 		shift_timer.start(shift_seconds)
 		set_process(true)
 	speaker_announcement.show()
 	await spawn_citizen()
 	speaker_announcement.hide()
+	if current_case.get("is_tutorial", false) and not day_one_guide.active:
+		await _finish_tutorial_skip()
+		return
 	speaker_button.disabled = shift_closing or not current_citizen.is_empty()
 	if shift_closing and current_citizen.is_empty():
 		_complete_shift()
@@ -131,6 +136,21 @@ func dismiss_story_applicant() -> void:
 	document_desk.clear_packet()
 	await citizen.depart()
 	_finish_story_applicant()
+
+
+func _skip_tutorial() -> void:
+	if not day_one_guide.active:
+		return
+	day_one_guide.finish()
+	if not is_transitioning:
+		await _finish_tutorial_skip()
+
+
+func _finish_tutorial_skip() -> void:
+	if not current_case.is_empty():
+		await dismiss_story_applicant()
+	switch_view(View.CITIZEN)
+	day_one_guide.show_shift_start_message()
 
 
 func _approve_application() -> void:
@@ -177,6 +197,7 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 
 
 func _finish_story_applicant() -> void:
+	var completed_tutorial := bool(current_case.get("is_tutorial", false)) and not elena_decision.is_empty()
 	day_one_guide.finish()
 	current_case = {}
 	current_citizen = {}
@@ -185,6 +206,8 @@ func _finish_story_applicant() -> void:
 		_complete_shift()
 	else:
 		speaker_button.disabled = false
+		if completed_tutorial:
+			day_one_guide.show_shift_start_message()
 
 
 func _process(_delta: float) -> void:
@@ -253,12 +276,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed \
 		and not event.echo:
 
-		if event.keycode == KEY_F8 and OS.is_debug_build() and day_one_guide.active and not is_transitioning:
+		if event.keycode == KEY_F8 and OS.is_debug_build() and day_one_guide.active:
 			get_viewport().set_input_as_handled()
-			if current_case.is_empty():
-				day_one_guide.finish()
-			else:
-				dismiss_story_applicant()
+			_skip_tutorial()
 		elif event.keycode == KEY_R:
 			if GameManager.is_arcade_mode():
 				next_citizen()
