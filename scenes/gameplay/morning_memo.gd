@@ -26,5 +26,6 @@ func present(day: int, date_text: String) -> void:
 
 
 func _open_window() -> void:
+	SoundManager.play_ui(&"confirm")
 	hide()
 	window_opened.emit()

@@ -63,6 +63,8 @@ func show_packet(new_applicant: Dictionary, new_appearance: Dictionary) -> void:
 		papers.append(paper)
 		_add_outline(paper)
 		paper.gui_input.connect(_on_paper_input.bind(paper, document_id))
+	if not papers.is_empty():
+		SoundManager.play_office(&"paper_shuffle")
 
 
 func clear_packet() -> void:
@@ -91,6 +93,8 @@ func get_paper(document_id: String) -> TextureRect:
 func return_packet() -> void:
 	reference_tools.clear_applicant()
 	reference_tools.rulebook_button.disabled = true
+	if not papers.is_empty():
+		SoundManager.play_office(&"paper_shuffle")
 	var handoff := create_tween().set_parallel(true)
 	for paper in papers:
 		paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,6 +125,7 @@ func _on_paper_input(event: InputEvent, paper: TextureRect, document_id: String)
 		elif pressed_paper == paper:
 			pressed_paper = null
 			if dragged:
+				SoundManager.play_office(&"paper_drop")
 				paper_dragged.emit(document_id)
 			elif inspection_enabled and can_inspect and was_selected and Rect2(Vector2.ZERO, paper.size).has_point(event.position):
 				close_up.open_document(document_id, paper.texture, applicant, appearance)

@@ -9,6 +9,8 @@ const CAMERA_DURATION = 0.45
 const MAIN_MENU := "res://scenes/menus/main_menu.tscn"
 const OPENING_HOUR := 8
 const CLOSING_HOUR := 17
+const CLOSING_TICK_SECONDS := 8.0
+const INTERCOM_CAPTION_SECONDS := 1.25
 
 # CITIZEN SETTINGS
 
@@ -42,6 +44,7 @@ const REJECTION_PRACTICE_APPEARANCE := {
 @onready var citizen = $Citizen
 @onready var speaker_button = $SpeakerButton
 @onready var speaker_announcement: Label = $SpeakerAnnouncement
+@onready var speaker_caption_timer: Timer = $SpeakerCaptionTimer
 @onready var document_desk = $DocumentDesk
 @onready var citation_popup: AcceptDialog = $CitationPopup
 @onready var shift_timer: Timer = $ShiftTimer
@@ -67,6 +70,7 @@ var case_rng := RandomNumberGenerator.new()
 var is_transitioning: bool = false
 var is_submitting := false
 var shift_closing := false
+var closing_tick_played := false
 var service_briefing := false
 var shift_date: int
 var applications_processed := 0
@@ -76,12 +80,14 @@ var featured_decision := ""
 
 
 func _ready() -> void:
+	SoundManager.enter_office()
 	camera.position = CITIZEN_VIEW
 
 	citizen.hide()
 	speaker_button.visible = GameManager.is_story_mode()
 	document_desk.reference_tools.visible = GameManager.is_story_mode()
 	speaker_button.pressed.connect(_on_speaker_pressed)
+	speaker_caption_timer.timeout.connect(speaker_announcement.hide)
 	document_desk.close_up.approval_confirmed.connect(_approve_application)
 	document_desk.close_up.rejection_requested.connect(document_desk.reference_tools.open_for_rejection)
 	document_desk.reference_tools.rejection_cancelled.connect(document_desk.close_up.cancel_rejection)
@@ -152,8 +158,9 @@ func _on_speaker_pressed() -> void:
 		shift_timer.start(shift_seconds)
 		set_process(true)
 	speaker_announcement.show()
+	SoundManager.call_next()
+	speaker_caption_timer.start(INTERCOM_CAPTION_SECONDS)
 	await spawn_citizen()
-	speaker_announcement.hide()
 	if current_case.get("is_tutorial", false) and not day_one_guide.active:
 		await _finish_tutorial_skip()
 		return
@@ -237,6 +244,7 @@ func _submit_application(approved: bool, reasons: Array[String]) -> void:
 
 	if not error.is_empty():
 		citation_popup.dialog_text = "%s\n\nCitations: %d" % [error, SaveManager.citations]
+		SoundManager.play_office(&"citation")
 		citation_popup.popup_centered()
 		await citation_popup.visibility_changed
 
@@ -265,6 +273,9 @@ func _finish_story_applicant(completed_practice := false) -> void:
 
 func _process(_delta: float) -> void:
 	_show_clock(shift_timer.time_left)
+	if not closing_tick_played and not is_submitting and shift_timer.time_left <= CLOSING_TICK_SECONDS:
+		closing_tick_played = true
+		SoundManager.play_office(&"clock")
 
 
 func _show_clock(seconds_left: float) -> void:
@@ -299,6 +310,7 @@ func _complete_shift() -> void:
 		SaveManager.current_day, applications_processed,
 		SaveManager.citations - starting_citations, featured_decision, SaveManager.citations
 	)
+	SoundManager.enter_summary()
 	_save_completed_day()
 
 
@@ -316,10 +328,13 @@ func _save_completed_day() -> void:
 
 
 func _start_next_day() -> void:
+	SoundManager.play_ui(&"confirm")
 	get_tree().reload_current_scene()
 
 
 func _return_to_menu() -> void:
+	if day_summary.visible:
+		SoundManager.play_ui(&"back")
 	get_tree().change_scene_to_file(MAIN_MENU)
 
 

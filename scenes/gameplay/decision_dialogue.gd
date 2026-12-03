@@ -71,6 +71,7 @@ func play(approved: bool, reasons: Array[String], violations: Array[String], enc
 	show()
 	continue_button.grab_focus()
 	await continue_button.pressed
+	SoundManager.play_ui(&"click")
 
 	speaker_name.text = "Citizen"
 	var variant := posmod(encounter, 3)
@@ -87,6 +88,7 @@ func play(approved: bool, reasons: Array[String], violations: Array[String], enc
 			reaction = ANGRY
 	reaction_started.emit(reaction)
 	await continue_button.pressed
+	SoundManager.play_ui(&"click")
 	hide()
 
 

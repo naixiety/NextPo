@@ -270,6 +270,7 @@ func stamp_decision(approved: bool) -> void:
 	var stamp: Texture2D = APPROVED_STAMP if approved else REJECTED_STAMP
 	var stamp_size := stamp.get_size() * (530.0 / stamp.get_size().x)
 	_add_art(paper, stamp, Rect2(Vector2((paper.size.x - stamp_size.x) * 0.5, 1805), stamp_size))
+	SoundManager.play_office(&"stamp")
 
 
 func _fit_paper() -> void:

@@ -82,6 +82,7 @@ func walk_to(
 ) -> void:
 
 	is_animating = true
+	SoundManager.start_footsteps()
 
 	var tween = create_tween()
 
@@ -103,6 +104,7 @@ func walk_to(
 	).set_trans(Tween.TRANS_LINEAR)
 
 	await tween.finished
+	SoundManager.stop_footsteps()
 
 	position = end_position
 	is_animating = false

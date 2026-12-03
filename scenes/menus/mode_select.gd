@@ -39,6 +39,7 @@ var is_animating: bool = false
 
 
 func _ready() -> void:
+	SoundManager.enter_menu()
 	left_button.pressed.connect(_on_left_pressed)
 	right_button.pressed.connect(_on_right_pressed)
 	back_button.pressed.connect(_on_back_pressed)
@@ -48,6 +49,7 @@ func _ready() -> void:
 	arcade_play_button.pressed.connect(_on_arcade_play_pressed)
 
 	confirmation.confirmed.connect(_start_new_game)
+	confirmation.canceled.connect(SoundManager.play_ui.bind(&"back"))
 
 	update_mode()
 
@@ -81,6 +83,7 @@ func update_mode() -> void:
 func switch_mode(new_mode: GameMode, direction: int) -> void:
 	if is_animating or current_mode == new_mode:
 		return
+	SoundManager.play_ui(&"select")
 
 	is_animating = true
 
@@ -181,12 +184,14 @@ func update_story_progress() -> void:
 
 func _on_new_game_pressed() -> void:
 	if SaveManager.has_save():
+		SoundManager.play_ui(&"click")
 		confirmation.popup_centered()
 	else:
 		_start_new_game()
 
 
 func _start_new_game() -> void:
+	SoundManager.play_ui(&"confirm")
 	SaveManager.new_game()
 	GameManager.start_story()
 
@@ -198,6 +203,7 @@ func _start_new_game() -> void:
 func _on_continue_pressed() -> void:
 	if SaveManager.load_game():
 		if SaveManager.current_day <= SaveManager.TOTAL_DAYS:
+			SoundManager.play_ui(&"confirm")
 			GameManager.start_story()
 			get_tree().change_scene_to_file(GAMEPLAY)
 
@@ -205,6 +211,7 @@ func _on_continue_pressed() -> void:
 # ARCADE MODE
 
 func _on_arcade_play_pressed() -> void:
+	SoundManager.play_ui(&"confirm")
 	GameManager.start_arcade()
 
 	get_tree().change_scene_to_file(GAMEPLAY)
@@ -221,4 +228,5 @@ func _on_right_pressed() -> void:
 
 
 func _on_back_pressed() -> void:
+	SoundManager.play_ui(&"back")
 	get_tree().change_scene_to_file(MAIN_MENU)

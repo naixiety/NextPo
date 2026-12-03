@@ -17,6 +17,7 @@ The first Medical Assistance encounter is playable in Story. Call an applicant u
 - Implemented the five-minute Story shift, closing after the active encounter, day-end autosave, and mid-day restart from the last saved day. Story returns to the menu after Day 5.
 - Implemented morning memos for Days 1 and 5, rulebook spotlights for each new service on Days 2–4, and guided approval and rejection on Day 1.
 - Added clearer rulebook headings and lists, a next-applicant cue on the intercom, and click-to-advance dialogue and reactions after decisions.
+- Added menu and newspaper music, office ambience, and sound cues for the intercom, documents, records PC, and decisions. In-game listening is still needed to tune levels and loop seams.
 - Added Educational Assistance on Day 2, Business Permit renewal on Day 3, and Municipal Clearance on Day 4. All four services are in the Friday queue.
 - Added branching newspaper outcomes for the bakery renewal and employment clearance, plus a Friday ending with cumulative citations.
 - Playtest campaign pacing and document readability. Public trust effects and Arcade-specific progression remain to be designed.
